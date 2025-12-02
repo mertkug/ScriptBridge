@@ -377,3 +377,19 @@ FodyWeavers.xsd
 
 out/
 CMakeUserPresets.json
+
+# LuaJIT build artifacts (submodule)
+libs/LuaJIT/src/*.dll
+libs/LuaJIT/src/*.lib
+libs/LuaJIT/src/*.exp
+libs/LuaJIT/src/*.exe
+libs/LuaJIT/src/*.obj
+libs/LuaJIT/src/*.pdb
+libs/LuaJIT/src/host/*.obj
+libs/LuaJIT/src/lj_*.h
+libs/LuaJIT/src/luajit_relver.txt
+libs/LuaJIT/src/luajit_rolling.h
+libs/LuaJIT/src/jit/vmdef.lua
+
+# Sol2 generated single header (regenerate with: python libs/sol2/single/single.py)
+libs/sol2/single/single/

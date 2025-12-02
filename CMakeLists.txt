@@ -4,16 +4,38 @@ project(ScriptBridge CXX)
 
 # Find latest version at https://github.com/OrfeasZ/ZHMModSDK/releases
 # Set ZHMMODSDK_DIR variable to a local directory to use a local copy of the ZHMModSDK.
-set(ZHMMODSDK_VER "v4.0.0-rc.1")
+set(ZHMMODSDK_VER "v4.0.0-rc.2")
 include(cmake/setup-zhmmodsdk.cmake)
 
 # Set C++ standard to C++23.
 set(CMAKE_CXX_STANDARD 23)
 
+# LuaJIT configuration (static library - embedded in ScriptBridge.dll)
+set(LUAJIT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libs/LuaJIT/src")
+add_library(LuaJIT STATIC IMPORTED)
+set_target_properties(LuaJIT PROPERTIES
+    IMPORTED_LOCATION "${LUAJIT_DIR}/lua51.lib"
+    INTERFACE_INCLUDE_DIRECTORIES "${LUAJIT_DIR}"
+)
+
+# Sol2 configuration (single header - recommended)
+set(SOL2_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libs/sol2/single/single")
+
 # Create the ScriptBridge mod library.
 add_library(ScriptBridge SHARED
     src/ScriptBridge.cpp
     src/ScriptBridge.h
+)
+
+# Sol2 requires these defines for LuaJIT
+target_compile_definitions(ScriptBridge PRIVATE
+    SOL_LUAJIT=1
+    SOL_ALL_SAFETIES_ON=1
+)
+
+# Add Sol2 include path (single header version)
+target_include_directories(ScriptBridge PRIVATE
+    "${SOL2_DIR}/include"
 )
 
 # Set UTF-8 flag.
@@ -26,6 +48,7 @@ target_link_libraries(ScriptBridge
     ZHMModSDK
     Microsoft::DirectX-Guids
     Microsoft::DirectX-Headers
+    LuaJIT
 )
 
 install(TARGETS ScriptBridge
