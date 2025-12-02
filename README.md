@@ -12,7 +12,7 @@ A Lua scripting bridge for Hitman 3 using [ZHMModSDK](https://github.com/OrfeasZ
 
 1. Download and install [ZHMModSDK](https://github.com/OrfeasZ/ZHMModSDK/releases)
 2. Download the latest `ScriptBridge` release
-3. Copy `ScriptBridge.dll` and `lua51.dll` to the ZHMModSDK `mods` folder (e.g. `C:\Games\HITMAN 3\Retail\mods`)
+3. Copy `ScriptBridge.dll` to the ZHMModSDK `mods` folder (e.g. `C:\Games\HITMAN 3\Retail\mods`)
 4. Launch the game, press `~` (`^` on QWERTZ keyboards) and enable `ScriptBridge`
 
 ## Building from Source
