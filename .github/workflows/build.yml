@@ -28,6 +28,21 @@ jobs:
       with:
         arch: x64
 
+    - name: Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+
+    - name: Build LuaJIT (static)
+      run: |
+        cd libs/LuaJIT/src
+        .\msvcbuild.bat static
+
+    - name: Generate Sol2 single header
+      run: |
+        cd libs/sol2/single
+        python single.py
+
     - name: Build and install debug
       run: |
         cmake --preset x64-Debug .
@@ -55,13 +70,13 @@ jobs:
     - name: Archive debug
       uses: actions/upload-artifact@v4
       with:
-        name: MyMod-Debug
+        name: ScriptBridge-Debug
         path: _dist-debug/*
 
     - name: Archive release
       uses: actions/upload-artifact@v4
       with:
-        name: MyMod-Release
+        name: ScriptBridge-Release
         path: _dist-release/*
 
   upload_release:
@@ -74,21 +89,21 @@ jobs:
     - name: Download debug artifact
       uses: actions/download-artifact@v4
       with:
-        name: MyMod-Debug
-        path: MyMod-Debug
+        name: ScriptBridge-Debug
+        path: ScriptBridge-Debug
 
     - name: Download release artifact
       uses: actions/download-artifact@v4
       with:
-        name: MyMod-Release
-        path: MyMod-Release
+        name: ScriptBridge-Release
+        path: ScriptBridge-Release
 
     - name: Archive artifact files
       run: |
-        cd MyMod-Debug
-        zip -r MyMod-Debug.zip *
-        cd ../MyMod-Release
-        zip -r MyMod-Release.zip *
+        cd ScriptBridge-Debug
+        zip -r ScriptBridge-Debug.zip *
+        cd ../ScriptBridge-Release
+        zip -r ScriptBridge-Release.zip *
         
     - name: Get release
       id: get_release
@@ -102,8 +117,8 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
         upload_url: ${{ steps.get_release.outputs.upload_url }}
-        asset_path: MyMod-Debug/MyMod-Debug.zip
-        asset_name: MyMod-Debug.zip
+        asset_path: ScriptBridge-Debug/ScriptBridge-Debug.zip
+        asset_name: ScriptBridge-Debug.zip
         asset_content_type: application/zip
 
     - name: Upload release assets
@@ -112,6 +127,6 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
         upload_url: ${{ steps.get_release.outputs.upload_url }}
-        asset_path: MyMod-Release/MyMod-Release.zip
-        asset_name: MyMod-Release.zip
+        asset_path: ScriptBridge-Release/ScriptBridge-Release.zip
+        asset_name: ScriptBridge-Release.zip
         asset_content_type: application/zip
