@@ -62,7 +62,6 @@ cmake --build _build/x64-Debug
 
 The built files will be in `_build/x64-Debug/`:
 - `ScriptBridge.dll` - The mod
-- `lua51.dll` - LuaJIT runtime (auto-copied)
 
 ## Project Structure
 
