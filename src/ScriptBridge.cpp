@@ -1,4 +1,5 @@
 #include "ScriptBridge.h"
+#include "scripting/LuaBinder.h"
 
 #include <Logging.h>
 #include <IconsMaterialDesign.h>
@@ -8,22 +9,14 @@
 #include <Glacier/ZScene.h>
 
 void ScriptBridge::OnEngineInitialized() {
-    Logger::Info("ScriptBridge has been initialized!");
+    Logger::Info("ScriptBridge initializing...");
 
-    // Initialize LuaJIT (persistent state)
-    m_Lua.open_libraries(sol::lib::base, sol::lib::package, sol::lib::string, sol::lib::math, sol::lib::table, sol::lib::jit);
-    m_Lua.script("print('LuaJIT initialized successfully!')");
-    
-    // Example: Register a C++ function callable from Lua
-    m_Lua.set_function("log_info", [](const std::string& msg) {
-        Logger::Info("[Lua] {}", msg);
-    });
+    // 1. Standard Libs
+    m_Lua.open_libraries(sol::lib::base, sol::lib::math, sol::lib::string, sol::lib::package);
 
-    // Register a function to be called on every game frame while the game is in play mode.
-    const ZMemberDelegate<ScriptBridge, void(const SGameUpdateEvent&)> s_Delegate(this, &ScriptBridge::OnFrameUpdate);
-    Globals::GameLoopManager->RegisterFrameUpdate(s_Delegate, 1, EUpdateMode::eUpdatePlayMode);
+    LuaBinder::BindAll(m_Lua);
 
-    // Install a hook to print the name of the scene every time the game loads a new one.
+    // 4. Register Hooks/updates...
     Hooks::ZEntitySceneContext_LoadScene->AddDetour(this, &ScriptBridge::OnLoadScene);
 }
 
@@ -39,13 +32,54 @@ void ScriptBridge::OnDrawMenu() {
         m_ShowMessage = !m_ShowMessage;
     }
 }
-
 void ScriptBridge::OnDrawUI(bool p_HasFocus) {
     if (m_ShowMessage) {
-        // Show a window for our mod.
-        if (ImGui::Begin("ScriptBridge", &m_ShowMessage)) {
-            // Only show these when the window is expanded.
-            ImGui::Text("Hello from ScriptBridge!");
+        ImGui::SetNextWindowSize(ImVec2(350, 200), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("ScriptBridge Matrix Hack", &m_ShowMessage)) {
+            
+            ImGui::Text("Projection Matrix Override");
+            ImGui::Separator();
+
+            // Check current Matrix Value
+            auto result = m_Lua.safe_script(R"(
+                local cam = Game.Camera.GetCurrent()
+                if cam then return cam:GetMatrixY() end
+                return 0.0
+            )", sol::script_pass_on_error);
+
+            if (result.valid()) {
+                float matrixY = result;
+                if (matrixY > 0.001f) {
+                    ImGui::Text("Matrix Y (Scale): %.4f", matrixY);
+                    
+                    // Reverse calc to show "Current Degrees" for humans
+                    // deg = 2 * atan(1/scale)
+                    float currentDeg = 2.0f * std::atan(1.0f / matrixY) * 57.2958f;
+                    ImGui::Text("Calculated FOV:   %.1f Deg", currentDeg);
+
+                    ImGui::Separator();
+                    
+                    if (ImGui::Button("Set 90 Deg (Wide)")) {
+                        m_Lua.script("Game.Camera.GetCurrent():SetFovDegrees(90.0)");
+                    }
+                    
+                    ImGui::SameLine();
+                    
+                    if (ImGui::Button("Set 45 Deg (Default)")) {
+                        m_Lua.script("Game.Camera.GetCurrent():SetFovDegrees(45.0)");
+                    }
+                    
+                    // Slider
+                    static float degSlider = currentDeg;
+                    if (ImGui::SliderFloat("FOV", &degSlider, 30.0f, 120.0f)) {
+                         std::string s = fmt::format("Game.Camera.GetCurrent():SetFovDegrees({})", degSlider);
+                         m_Lua.script(s);
+                    }
+
+                } else {
+                    ImGui::TextColored(ImVec4(1,1,0,1), "Camera NULL");
+                }
+            }
         }
         ImGui::End();
     }
