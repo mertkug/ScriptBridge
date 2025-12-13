@@ -1,6 +1,13 @@
 #pragma once
+
 #include <sol/sol.hpp>
 
-namespace LuaBinder {
-    void BindAll(sol::state& lua);
-}
+class LuaBinder {
+public:
+    static void BindAll(sol::state& lua);
+
+private:
+    static void BindGlobals(sol::state& lua);
+    static void BindCamera(sol::table& gameTable);
+    static void BindActors(sol::table& gameTable); // Placeholder for the future
+};

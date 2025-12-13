@@ -28,7 +28,7 @@ add_library(ScriptBridge SHARED
     src/scripting/LuaBinder.cpp
     src/scripting/LuaBinder.h
     src/scripting/BindCamera.cpp
-    src/scripting/ZCameraEntity_Fixed.h
+    src/scripting/BindActors.cpp
 )
 
 # Sol2 requires these defines for LuaJIT
