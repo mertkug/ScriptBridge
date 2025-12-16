@@ -30,6 +30,7 @@ public:
         bool isLoaded = false;      // Currently loaded?
         bool isAutorun = false;     // In autorun folder?
         bool hasError = false;      // Had error on last load?
+        bool showUI = false;        // UI visibility state
         std::string lastError;      // Last error message
         std::filesystem::file_time_type lastModified; // For hot-reload
     };
@@ -112,6 +113,9 @@ public:
      * Calls OnDrawUI() function in each loaded script's environment
      */
     void DrawScriptUIs();
+    void ToggleScriptUI(const std::string& scriptName);
+    bool HasScriptUI(const std::string& scriptName) const;
+
     ScriptManager(const ScriptManager&) = delete;
     ScriptManager& operator=(const ScriptManager&) = delete;
 

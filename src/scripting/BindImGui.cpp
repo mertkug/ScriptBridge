@@ -39,6 +39,14 @@ void BindImGuiModule(sol::state& lua) {
         ImGui::End();
     });
 
+    imgui.set_function("SetNextWindowSize", [](float w, float h, int cond) {
+        ImGui::SetNextWindowSize(ImVec2(w, h), cond);
+    });
+
+    imgui.set_function("SetNextWindowPos", [](float x, float y, int cond) {
+        ImGui::SetNextWindowPos(ImVec2(x, y), cond);
+    });
+
     // =========================================================================
     // COLLAPSING HEADERS & TREES
     // =========================================================================
@@ -200,5 +208,11 @@ void BindImGuiModule(sol::state& lua) {
     imgui["WindowFlags_NoMove"] = ImGuiWindowFlags_NoMove;
     imgui["WindowFlags_NoCollapse"] = ImGuiWindowFlags_NoCollapse;
     imgui["WindowFlags_AlwaysAutoResize"] = ImGuiWindowFlags_AlwaysAutoResize;
-}
 
+    // Condition flags
+    imgui["Cond_None"] = ImGuiCond_None;
+    imgui["Cond_Always"] = ImGuiCond_Always;
+    imgui["Cond_Once"] = ImGuiCond_Once;
+    imgui["Cond_FirstUseEver"] = ImGuiCond_FirstUseEver;
+    imgui["Cond_Appearing"] = ImGuiCond_Appearing;
+}

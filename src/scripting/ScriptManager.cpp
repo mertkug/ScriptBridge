@@ -128,6 +128,7 @@ void ScriptManager::ScanDirectory(const std::filesystem::path& dir, bool isAutor
                 info.path = entry.path();
                 info.isAutorun = isAutorun;
                 info.lastModified = std::filesystem::last_write_time(entry.path());
+                info.showUI = false;  // UI varsayılan olarak kapalı
 
                 m_Scripts.push_back(info);
 
@@ -326,8 +327,8 @@ void ScriptManager::CheckForChanges() {
 void ScriptManager::DrawScriptUIs() {
     if (!m_Lua) return;
 
-    for (const auto& script : m_Scripts) {
-        if (!script.isLoaded) continue;
+    for (auto& script : m_Scripts) {
+        if (!script.isLoaded || !script.showUI) continue;
 
         auto it = m_Environments.find(script.name);
         if (it == m_Environments.end()) continue;
@@ -335,13 +336,35 @@ void ScriptManager::DrawScriptUIs() {
         // Check if script has OnDrawUI function
         sol::optional<sol::function> onDrawUI = it->second["OnDrawUI"];
         if (onDrawUI) {
-            auto result = onDrawUI.value()();
+            // showUI'ı reference olarak geçir ki script kapatabilsin
+            auto result = onDrawUI.value()(std::ref(script.showUI));
             if (!result.valid()) {
                 sol::error err = result;
                 Logger::Warn("[ScriptManager] OnDrawUI error in '{}': {}", script.name, err.what());
             }
         }
     }
+}
+
+// Script UI toggle fonksiyonu
+void ScriptManager::ToggleScriptUI(const std::string& scriptName) {
+    ScriptInfo* script = FindScript(scriptName);
+    if (script && script->isLoaded) {
+        script->showUI = !script->showUI;
+    }
+}
+
+bool ScriptManager::HasScriptUI(const std::string& scriptName) const {
+    for (const auto& script : m_Scripts) {
+        if (script.name == scriptName && script.isLoaded) {
+            auto it = m_Environments.find(scriptName);
+            if (it != m_Environments.end()) {
+                sol::optional<sol::function> onDrawUI = it->second["OnDrawUI"];
+                return onDrawUI.has_value();
+            }
+        }
+    }
+    return false;
 }
 
 // =============================================================================
@@ -356,4 +379,3 @@ ScriptManager::ScriptInfo* ScriptManager::FindScript(const std::string& name) {
     }
     return nullptr;
 }
-

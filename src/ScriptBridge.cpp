@@ -26,70 +26,6 @@ void ScriptBridge::OnDrawUI(bool p_HasFocus) {
     if (m_ShowMessage) {
         ImGui::SetNextWindowSize(ImVec2(400, 500), ImGuiCond_FirstUseEver);
         if (ImGui::Begin("ScriptBridge Mod", &m_ShowMessage)) {
-
-            // ---------------------------------------------------------
-            // PLAYER FEATURES SECTION (Built-in C++ features)
-            // ---------------------------------------------------------
-            /*if (ImGui::CollapsingHeader("Player Features", ImGuiTreeNodeFlags_DefaultOpen)) {
-                auto& player = PlayerFeatures::Get();
-
-                if (player.IsValid()) {
-                    ImGui::TextColored(ImVec4(0, 1, 0, 1), "Player Active");
-                    ImGui::Separator();
-
-                    // Position
-                    SVector3 pos = player.GetPosition();
-                    ImGui::Text("Position: (%.2f, %.2f, %.2f)", pos.x, pos.y, pos.z);
-
-                    // Outfit
-                    ImGui::Text("Outfit: %s", player.GetOutfitName().c_str());
-                    ImGui::Text("Outfit Charset: %d | Variation: %d",
-                        player.GetOutfitCharset(), player.GetOutfitVariation());
-
-                    ImGui::Separator();
-
-                    // Status
-                    ImGui::Text("Invincible: %s", player.IsInvincible() ? "Yes" : "No");
-                    ImGui::Text("Invisible: %s", player.IsInvisible() ? "Yes" : "No");
-
-                    ImGui::Separator();
-
-                    // Toggle Buttons
-                    if (ImGui::Button(player.IsInvincible() ? "Disable Invincibility" : "Enable Invincibility")) {
-                        player.SetInvincible(!player.IsInvincible());
-                    }
-
-                    ImGui::SameLine();
-
-                    if (ImGui::Button(player.IsInvisible() ? "Disable Invisibility" : "Enable Invisibility")) {
-                        player.SetInvisible(!player.IsInvisible());
-                    }
-
-                    ImGui::Separator();
-
-                    // Teleport
-                    static float teleportPos[3] = {0, 0, 0};
-                    ImGui::InputFloat3("Teleport To", teleportPos);
-                    if (ImGui::Button("Teleport")) {
-                        player.SetPosition(teleportPos[0], teleportPos[1], teleportPos[2]);
-                    }
-                    ImGui::SameLine();
-                    if (ImGui::Button("Copy Current Pos")) {
-                        SVector3 currentPos = player.GetPosition();
-                        teleportPos[0] = currentPos.x;
-                        teleportPos[1] = currentPos.y;
-                        teleportPos[2] = currentPos.z;
-                    }
-
-                } else {
-                    ImGui::TextColored(ImVec4(1, 0.5f, 0, 1), "No Player Found");
-                    ImGui::TextWrapped("Load into a level to use player features.");
-                }
-            }*/
-
-            // ---------------------------------------------------------
-            // LUA SCRIPTS SECTION
-            // ---------------------------------------------------------
             if (ImGui::CollapsingHeader("Lua Scripts", ImGuiTreeNodeFlags_DefaultOpen)) {
                 auto& scriptMgr = ScriptManager::Get();
                 const auto& scripts = scriptMgr.GetScripts();
@@ -115,12 +51,12 @@ void ScriptBridge::OnDrawUI(bool p_HasFocus) {
                             std::filesystem::create_directories(path / "autorun");
                         }
                     } catch (...) {}
-                    ShellExecuteA(NULL, "open", path.string().c_str(), NULL, NULL, SW_SHOWDEFAULT);
+                    ShellExecuteA(nullptr, "open", path.string().c_str(), NULL, NULL, SW_SHOWDEFAULT);
                 }
 
                 ImGui::Separator();
                 ImGui::Text("Scripts Path: %s", scriptMgr.GetScriptsPath().string().c_str());
-                ImGui::Text("Scripts Found: %d", (int)scripts.size());
+                ImGui::Text("Scripts Found: %d", static_cast<int>(scripts.size()));
                 ImGui::Separator();
 
                 if (scripts.empty()) {
@@ -150,7 +86,24 @@ void ScriptBridge::OnDrawUI(bool p_HasFocus) {
                             ImGui::Text("%s", script.name.c_str());
                         }
 
-                        ImGui::SameLine(ImGui::GetWindowWidth() - 150);
+                        ImGui::SameLine(ImGui::GetWindowWidth() - 200);
+
+                        // UI Toggle button (only if script has OnDrawUI)
+                        if (script.isLoaded && scriptMgr.HasScriptUI(script.name)) {
+                            if (script.showUI) {
+                                if (ImGui::SmallButton(ICON_MD_VISIBILITY)) {
+                                    scriptMgr.ToggleScriptUI(script.name);
+                                }
+                            } else {
+                                if (ImGui::SmallButton(ICON_MD_VISIBILITY_OFF)) {
+                                    scriptMgr.ToggleScriptUI(script.name);
+                                }
+                            }
+                            if (ImGui::IsItemHovered()) {
+                                ImGui::SetTooltip(script.showUI ? "Hide UI" : "Show UI");
+                            }
+                            ImGui::SameLine();
+                        }
 
                         // Load/Unload button
                         if (script.isLoaded) {
@@ -176,9 +129,8 @@ void ScriptBridge::OnDrawUI(bool p_HasFocus) {
                     }
                 }
             }
-
-            ImGui::End();
         }
+        ImGui::End();
     }
 }
 // -------------------------------------------------------------------------
