@@ -1,0 +1,284 @@
+#include "PlayerFeatures.h"
+
+// Math types first
+#include <Glacier/ZMath.h>
+#include <Glacier/ZPrimitives.h>
+
+#include <Logging.h>
+#include <Globals.h>
+#include <Functions.h>
+#include <IModSDK.h>
+
+#include <Glacier/ZModule.h>
+#include <Glacier/ZResource.h>
+#include <Glacier/ZOutfit.h>
+#include <Glacier/SExternalReferences.h>
+
+// =============================================================================
+// SINGLETON
+// =============================================================================
+
+PlayerFeatures& PlayerFeatures::Get() {
+    static PlayerFeatures instance;
+    return instance;
+}
+
+// =============================================================================
+// LIFECYCLE
+// =============================================================================
+
+void PlayerFeatures::Initialize() {
+    Logger::Info("[PlayerFeatures] Initializing...");
+    m_IsInvincible = false;
+    m_IsInvisible = false;
+}
+
+void PlayerFeatures::Shutdown() {
+    Logger::Info("[PlayerFeatures] Shutting down...");
+
+    // Cleanup AICrippleEntity
+    if (m_AICrippleEntity.m_pEntity) {
+        Functions::ZEntityManager_DeleteEntity->Call(
+            Globals::EntityManager,
+            m_AICrippleEntity,
+            {}
+        );
+        m_AICrippleEntity = {};
+    }
+
+    m_IsInvincible = false;
+    m_IsInvisible = false;
+}
+
+// =============================================================================
+// PLAYER STATE
+// =============================================================================
+
+bool PlayerFeatures::IsValid() const {
+    if (!SDK()) return false;
+
+    TEntityRef<ZHitman5> playerRef = SDK()->GetLocalPlayer();
+    return playerRef.m_pInterfaceRef != nullptr;
+}
+
+ZHitman5* PlayerFeatures::GetRawPlayer() const {
+    if (!SDK()) return nullptr;
+
+    TEntityRef<ZHitman5> playerRef = SDK()->GetLocalPlayer();
+    return playerRef.m_pInterfaceRef;
+}
+
+// =============================================================================
+// INTERNAL HELPERS
+// =============================================================================
+
+bool PlayerFeatures::EnsureAICrippleEntity() {
+    // Already exists?
+    if (m_AICrippleEntity.m_pEntity) {
+        return true;
+    }
+
+    // Get current scene
+    const auto s_Scene = Globals::Hitman5Module->m_pEntitySceneContext->m_pScene;
+    if (!s_Scene) {
+        Logger::Error("[PlayerFeatures] Scene not loaded!");
+        return false;
+    }
+
+    // Load the AICrippleEntity factory
+    constexpr auto s_AICrippleEntityFactoryId = ResId<"[modules:/zaicrippleentity.class].pc_entitytype">;
+
+    TResourcePtr<ZTemplateEntityFactory> s_AICrippleEntityFactory;
+    Globals::ResourceManager->GetResourcePtr(s_AICrippleEntityFactory, s_AICrippleEntityFactoryId, 0);
+
+    if (!s_AICrippleEntityFactory) {
+        Logger::Error("[PlayerFeatures] AICrippleEntity resource not loaded!");
+        return false;
+    }
+
+    // Spawn the entity
+    Functions::ZEntityManager_NewEntity->Call(
+        Globals::EntityManager,
+        m_AICrippleEntity,
+        "",
+        s_AICrippleEntityFactory,
+        s_Scene.m_ref,
+        {},
+        -1
+    );
+
+    if (!m_AICrippleEntity) {
+        Logger::Error("[PlayerFeatures] Failed to spawn AICrippleEntity!");
+        return false;
+    }
+
+    Logger::Info("[PlayerFeatures] AICrippleEntity created successfully");
+    return true;
+}
+
+ZSpatialEntity* PlayerFeatures::GetSpatialEntity() const {
+    ZHitman5* player = GetRawPlayer();
+    if (!player) return nullptr;
+
+    ZEntityRef ref;
+    player->GetID(ref);
+
+    return ref.QueryInterface<ZSpatialEntity>();
+}
+
+// =============================================================================
+// INVINCIBILITY & INVISIBILITY
+// =============================================================================
+
+bool PlayerFeatures::SetInvincible(bool enabled) {
+    if (!EnsureAICrippleEntity()) {
+        return false;
+    }
+
+    const std::string pinName = enabled ? "SetHeroInvincible" : "SetHeroVulnerable";
+    m_AICrippleEntity.SignalInputPin(pinName);
+    m_IsInvincible = enabled;
+
+    Logger::Info("[PlayerFeatures] Invincibility: {}", enabled ? "ON" : "OFF");
+    return true;
+}
+
+bool PlayerFeatures::IsInvincible() const {
+    return m_IsInvincible;
+}
+
+bool PlayerFeatures::SetInvisible(bool enabled) {
+    if (!EnsureAICrippleEntity()) {
+        return false;
+    }
+
+    const std::string pinName = enabled ? "SetHeroHidden" : "SetHeroVisible";
+    m_AICrippleEntity.SignalInputPin(pinName);
+    m_IsInvisible = enabled;
+
+    Logger::Info("[PlayerFeatures] Invisibility: {}", enabled ? "ON" : "OFF");
+    return true;
+}
+
+bool PlayerFeatures::IsInvisible() const {
+    return m_IsInvisible;
+}
+
+// =============================================================================
+// POSITION & MOVEMENT
+// =============================================================================
+
+SVector3 PlayerFeatures::GetPosition() const {
+    ZSpatialEntity* spatial = GetSpatialEntity();
+    if (!spatial) {
+        return SVector3{0, 0, 0};
+    }
+
+    SMatrix worldMatrix = spatial->GetWorldMatrix();
+    return SVector3{
+        worldMatrix.Trans.x,
+        worldMatrix.Trans.y,
+        worldMatrix.Trans.z
+    };
+}
+
+bool PlayerFeatures::SetPosition(float x, float y, float z) {
+    return SetPosition(SVector3{x, y, z});
+}
+
+bool PlayerFeatures::SetPosition(const SVector3& pos) {
+    ZSpatialEntity* spatial = GetSpatialEntity();
+    if (!spatial) {
+        Logger::Error("[PlayerFeatures] Cannot set position - no spatial entity");
+        return false;
+    }
+
+    SMatrix worldMatrix = spatial->GetWorldMatrix();
+    worldMatrix.Trans.x = pos.x;
+    worldMatrix.Trans.y = pos.y;
+    worldMatrix.Trans.z = pos.z;
+
+    spatial->SetWorldMatrix(worldMatrix);
+
+    Logger::Debug("[PlayerFeatures] Teleported to ({:.2f}, {:.2f}, {:.2f})", pos.x, pos.y, pos.z);
+    return true;
+}
+
+SVector3 PlayerFeatures::GetForward() const {
+    ZSpatialEntity* spatial = GetSpatialEntity();
+    if (!spatial) {
+        return SVector3{0, 0, 1};
+    }
+
+    SMatrix worldMatrix = spatial->GetWorldMatrix();
+    return SVector3{
+        worldMatrix.ZAxis.x,
+        worldMatrix.ZAxis.y,
+        worldMatrix.ZAxis.z
+    };
+}
+
+SVector3 PlayerFeatures::GetRotation() const {
+    ZSpatialEntity* spatial = GetSpatialEntity();
+    if (!spatial) {
+        return SVector3{0, 0, 0};
+    }
+
+    SMatrix worldMatrix = spatial->GetWorldMatrix();
+
+    // Extract yaw from rotation matrix (simplified)
+    float yaw = atan2(worldMatrix.XAxis.y, worldMatrix.XAxis.x) * (180.0f / 3.14159f);
+
+    return SVector3{0, 0, yaw};
+}
+
+bool PlayerFeatures::SetRotation(float yaw) {
+    ZSpatialEntity* spatial = GetSpatialEntity();
+    if (!spatial) {
+        return false;
+    }
+
+    SMatrix worldMatrix = spatial->GetWorldMatrix();
+
+    // Convert yaw to radians
+    float rad = yaw * (3.14159f / 180.0f);
+    float c = cos(rad);
+    float s = sin(rad);
+
+    // Rotate around Z axis
+    worldMatrix.XAxis.x = c;
+    worldMatrix.XAxis.y = s;
+    worldMatrix.YAxis.x = -s;
+    worldMatrix.YAxis.y = c;
+
+    spatial->SetWorldMatrix(worldMatrix);
+    return true;
+}
+
+// =============================================================================
+// OUTFIT
+// =============================================================================
+
+std::string PlayerFeatures::GetOutfitName() const {
+    ZHitman5* player = GetRawPlayer();
+    if (!player) return "";
+
+    if (!player->m_rOutfitKit.m_pInterfaceRef) return "";
+
+    return player->m_rOutfitKit.m_pInterfaceRef->m_sCommonName.c_str();
+}
+
+int PlayerFeatures::GetOutfitCharset() const {
+    ZHitman5* player = GetRawPlayer();
+    if (!player) return 0;
+
+    return player->m_nOutfitCharset;
+}
+
+int PlayerFeatures::GetOutfitVariation() const {
+    ZHitman5* player = GetRawPlayer();
+    if (!player) return 0;
+
+    return player->m_nOutfitVariation;
+}
+

@@ -101,7 +101,7 @@ public:
     }
 
     // RULE 3: VALIDATE POINTER AND DATA
-    bool IsValid() const {
+    [[nodiscard]] bool IsValid() const {
         if (!m_Ptr || !g_Config.IsInitialized) return false;
 
         // Extra Sanity Check: Read NearZ and ensure it's still sane
@@ -112,20 +112,20 @@ public:
         return true;
     }
 
-    float GetNearZ() const {
+    [[nodiscard]] float GetNearZ() const {
         if (!m_Ptr || g_Config.OffsetNearZ == -1) return -1.0f;
-        return *reinterpret_cast<float*>((char*)m_Ptr + g_Config.OffsetNearZ);
+        return *reinterpret_cast<float*>(static_cast<char *>(m_Ptr) + g_Config.OffsetNearZ);
     }
 
-    float GetFarZ() const {
+    [[nodiscard]] float GetFarZ() const {
          if (!m_Ptr || g_Config.OffsetFarZ == -1) return -1.0f;
-         return *reinterpret_cast<float*>((char*)m_Ptr + g_Config.OffsetFarZ);
+         return *reinterpret_cast<float*>(static_cast<char *>(m_Ptr) + g_Config.OffsetFarZ);
     }
 
-    float GetFov() const {
+    [[nodiscard]] float GetFov() const {
         if (!IsValid()) return -1.0f;
         // Read from the dynamically discovered offset
-        float val = *reinterpret_cast<float*>((char*)m_Ptr + g_Config.OffsetFov);
+        float val = *reinterpret_cast<float*>(static_cast<char *>(m_Ptr) + g_Config.OffsetFov);
         
         // Sanity Check the value
         if (val < g_Config.MinFov || val > g_Config.MaxFov) return -1.0f;

@@ -1,0 +1,165 @@
+#pragma once
+
+// Math types must be included first as other headers depend on them
+#include <Glacier/ZMath.h>
+#include <Glacier/ZPrimitives.h>
+
+#include <Glacier/ZEntity.h>
+#include <Glacier/ZHitman5.h>
+#include <Glacier/ZSpatialEntity.h>
+
+/**
+ * @brief High-level Player Features API
+ *
+ * This class provides a clean, safe interface for manipulating the player
+ * character in HITMAN 3. It abstracts away the low-level SDK details and
+ * provides reliable methods that handle all the edge cases.
+ *
+ * Usage from Lua:
+ *   Game.Player.SetInvincible(true)
+ *   Game.Player.Teleport(100, 200, 50)
+ *   local pos = Game.Player.GetPosition()
+ */
+class PlayerFeatures {
+public:
+    // Singleton access
+    static PlayerFeatures& Get();
+
+    // -------------------------------------------------------------------------
+    // LIFECYCLE
+    // -------------------------------------------------------------------------
+
+    /**
+     * @brief Initialize the player features system
+     * Called when the scene is loaded
+     */
+    void Initialize();
+
+    /**
+     * @brief Cleanup resources when scene is cleared
+     */
+    void Shutdown();
+
+    // -------------------------------------------------------------------------
+    // PLAYER STATE
+    // -------------------------------------------------------------------------
+
+    /**
+     * @brief Check if player exists and is valid
+     * @return true if player can be manipulated
+     */
+    bool IsValid() const;
+
+    /**
+     * @brief Get the raw player pointer (for advanced usage)
+     * @return ZHitman5* or nullptr
+     */
+    ZHitman5* GetRawPlayer() const;
+
+    // -------------------------------------------------------------------------
+    // INVINCIBILITY & INVISIBILITY
+    // -------------------------------------------------------------------------
+
+    /**
+     * @brief Set player invincibility (no damage)
+     * Uses ZAICrippleEntity for invincibility
+     * @param enabled true to enable, false to disable
+     * @return true if successful
+     */
+    bool SetInvincible(bool enabled);
+
+    /**
+     * @brief Check if player is currently invincible
+     */
+    bool IsInvincible() const;
+
+    /**
+     * @brief Set player invisibility (NPCs can't see)
+     * Uses ZAICrippleEntity for invisibility
+     * @param enabled true to enable, false to disable
+     * @return true if successful
+     */
+    bool SetInvisible(bool enabled);
+
+    /**
+     * @brief Check if player is currently invisible
+     */
+    bool IsInvisible() const;
+
+    // -------------------------------------------------------------------------
+    // POSITION & MOVEMENT
+    // -------------------------------------------------------------------------
+
+    /**
+     * @brief Get player world position
+     * @return SVector3 with x, y, z coordinates
+     */
+    SVector3 GetPosition() const;
+
+    /**
+     * @brief Teleport player to a position
+     * @param x, y, z World coordinates
+     * @return true if successful
+     */
+    bool SetPosition(float x, float y, float z);
+    bool SetPosition(const SVector3& pos);
+
+    /**
+     * @brief Get player forward direction vector
+     */
+    SVector3 GetForward() const;
+
+    /**
+     * @brief Get player rotation (euler angles in degrees)
+     */
+    SVector3 GetRotation() const;
+
+    /**
+     * @brief Set player rotation
+     * @param yaw Rotation around Z axis (degrees)
+     */
+    bool SetRotation(float yaw);
+
+    // -------------------------------------------------------------------------
+    // OUTFIT
+    // -------------------------------------------------------------------------
+
+    /**
+     * @brief Get current outfit name
+     */
+    std::string GetOutfitName() const;
+
+    /**
+     * @brief Get outfit character set index
+     */
+    int GetOutfitCharset() const;
+
+    /**
+     * @brief Get outfit variation index
+     */
+    int GetOutfitVariation() const;
+
+private:
+    PlayerFeatures() = default;
+    ~PlayerFeatures() = default;
+
+    // Delete copy/move
+    PlayerFeatures(const PlayerFeatures&) = delete;
+    PlayerFeatures& operator=(const PlayerFeatures&) = delete;
+
+    // -------------------------------------------------------------------------
+    // INTERNAL HELPERS
+    // -------------------------------------------------------------------------
+
+    bool EnsureAICrippleEntity();
+    ZSpatialEntity* GetSpatialEntity() const;
+
+    // -------------------------------------------------------------------------
+    // STATE
+    // -------------------------------------------------------------------------
+
+    ZEntityRef m_AICrippleEntity;
+    bool m_IsInvincible = false;
+    bool m_IsInvisible = false;
+};
+

@@ -23,12 +23,23 @@ set(SOL2_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libs/sol2/single/single")
 
 # Create the ScriptBridge mod library.
 add_library(ScriptBridge SHARED
+    # Core
     src/ScriptBridge.cpp
     src/ScriptBridge.h
+
+    # Features (High-level APIs)
+    src/features/PlayerFeatures.cpp
+    src/features/PlayerFeatures.h
+
+    # Scripting (Lua bindings & management)
     src/scripting/LuaBinder.cpp
     src/scripting/LuaBinder.h
+    src/scripting/ScriptManager.cpp
+    src/scripting/ScriptManager.h
     src/scripting/BindCamera.cpp
+    src/scripting/BindPlayer.cpp
     src/scripting/BindActors.cpp
+    src/scripting/BindImGui.cpp
 )
 
 # Sol2 requires these defines for LuaJIT
@@ -59,5 +70,28 @@ install(TARGETS ScriptBridge
     RUNTIME DESTINATION bin
 )
 
+# Install example scripts to the build output folder
+# These will be copied to: bin/ScriptBridge/scripts/
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/"
+    DESTINATION bin/ScriptBridge/scripts
+    FILES_MATCHING
+    PATTERN "*.lua"
+    PATTERN "*.txt"
+)
+
 # Install the mod to the game folder when the `GAME_INSTALL_PATH` variable is set.
 zhmmodsdk_install(ScriptBridge)
+
+# Also install scripts to game folder if GAME_INSTALL_PATH is set
+if(DEFINED GAME_INSTALL_PATH)
+    # Convert Windows path to CMake path (forward slashes)
+    file(TO_CMAKE_PATH "${GAME_INSTALL_PATH}/mods/ScriptBridge/scripts" GAME_SCRIPTS_PATH)
+
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/"
+        DESTINATION "${GAME_SCRIPTS_PATH}"
+        FILES_MATCHING
+        PATTERN "*.lua"
+        PATTERN "*.txt"
+    )
+endif()
+
