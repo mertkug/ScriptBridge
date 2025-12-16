@@ -37,6 +37,8 @@ public:
     // Singleton
     static ScriptManager& Get();
 
+    ScriptManager() = default; // Explicitly default constructor
+
     /**
      * @brief Initialize the script manager
      * @param lua Reference to the Lua state
@@ -144,4 +146,3 @@ void ScriptManager::CallGlobal(const std::string& funcName, Args&&... args) {
         }
     }
 }
-
