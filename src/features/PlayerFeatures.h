@@ -2,11 +2,11 @@
 
 // Math types must be included first as other headers depend on them
 #include <Glacier/ZMath.h>
-#include <Glacier/ZPrimitives.h>
 
 #include <Glacier/ZEntity.h>
 #include <Glacier/ZHitman5.h>
-#include <Glacier/ZSpatialEntity.h>
+#include <vector>
+#include <string>
 
 /**
  * @brief High-level Player Features API
@@ -139,6 +139,26 @@ public:
      */
     int GetOutfitVariation() const;
 
+    /**
+     * @brief Struct to hold outfit information
+     */
+    struct OutfitInfo {
+        std::string name;
+        std::string id; // Resource ID as string
+    };
+
+    /**
+     * @brief Get a list of all available outfits
+     */
+    std::vector<OutfitInfo> GetAvailableOutfits() const;
+
+    /**
+     * @brief Set the player's outfit by ID
+     * @param outfitId The resource ID string of the outfit
+     * @return true if successful
+     */
+    bool SetOutfit(const std::string& outfitId);
+
 private:
     PlayerFeatures() = default;
     ~PlayerFeatures() = default;
@@ -162,4 +182,3 @@ private:
     bool m_IsInvincible = false;
     bool m_IsInvisible = false;
 };
-

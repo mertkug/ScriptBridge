@@ -194,7 +194,7 @@ DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnLoadScene, ZEntitySceneContext* th, S
     // Load autorun scripts
     ScriptManager::Get().LoadAutorunScripts();
 
-    return HookResult<void>(HookAction::Continue());
+    return {HookAction::Continue()};
 }
 
 DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnClearScene, ZEntitySceneContext* th, bool p_FullyUnloadScene) {
@@ -203,12 +203,12 @@ DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnClearScene, ZEntitySceneContext* th, 
     // Cleanup PlayerFeatures when scene is cleared
     PlayerFeatures::Get().Shutdown();
 
-    return HookResult<void>(HookAction::Continue());
+    return {HookAction::Continue()};
 }
 
 DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnActorCreated, ZActor* th, ZComponentCreateInfo* createInfo) {
     p_Hook->CallOriginal(th, createInfo);
-    return HookResult<void>(HookAction::Return());
+    return {HookAction::Return()};
 }
 
 DEFINE_ZHM_PLUGIN(ScriptBridge);

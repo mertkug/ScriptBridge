@@ -4,6 +4,7 @@
     <mapping directory="" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/libs/LuaJIT" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/libs/sol2" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/libs/sol_ImGui" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/vcpkg" vcs="Git" />
   </component>
 </project>

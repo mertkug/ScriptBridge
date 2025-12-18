@@ -1,5 +1,6 @@
 #include "LuaBinder.h"
 
+#include <Logging.h>
 #include <Glacier/ZMath.h>
 #include <Glacier/ZPrimitives.h>
 
@@ -109,12 +110,27 @@ void BindPlayerModule(sol::table& game_ns) {
         return PlayerFeatures::Get().GetOutfitName();
     });
 
-    player_ns.set_function("GetOutfitCharset", []() -> int {
-        return PlayerFeatures::Get().GetOutfitCharset();
+    player_ns.set_function("GetAvailableOutfits", [](sol::this_state s) -> sol::table {
+        sol::state_view lua(s);
+        auto outfits = PlayerFeatures::Get().GetAvailableOutfits();
+        sol::table result = lua.create_table();
+        for (size_t i = 0; i < outfits.size(); ++i) {
+            sol::table outfit_table = lua.create_table();
+            outfit_table["name"] = outfits[i].name;
+            outfit_table["id"] = outfits[i].id;
+            result[i + 1] = outfit_table;  // Lua arrays are 1-indexed
+        }
+        return result;
     });
 
-    player_ns.set_function("GetOutfitVariation", []() -> int {
-        return PlayerFeatures::Get().GetOutfitVariation();
+    player_ns.set_function("SetOutfit", [](const std::string& outfitId) -> bool {
+        Logger::Info("[BindPlayer] SetOutfit called with ID: {}", outfitId);
+        return PlayerFeatures::Get().SetOutfit(outfitId);
     });
+
+    // Bind OutfitInfo struct
+    lua.new_usertype<PlayerFeatures::OutfitInfo>("OutfitInfo",
+        "name", &PlayerFeatures::OutfitInfo::name,
+        "id", &PlayerFeatures::OutfitInfo::id
+    );
 }
-

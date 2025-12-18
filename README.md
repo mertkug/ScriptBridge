@@ -6,7 +6,9 @@ A Lua scripting bridge for Hitman 3 using [ZHMModSDK](https://github.com/OrfeasZ
 
 - **LuaJIT Integration**: Fast, JIT-compiled Lua scripting
 - **Sol2 Bindings**: Modern C++17 Lua bindings for easy C++/Lua interop
-- **Hot Reloading**: (Coming soon) Reload Lua scripts without restarting the game
+- **Full ImGui Support**: 200+ ImGui functions exposed to Lua via [sol_ImGui](libs/sol_ImGui/)
+- **Hot Reloading**: Reload Lua scripts without restarting the game
+- **Script UI**: Scripts can create their own ImGui windows
 
 ## Installation
 
@@ -68,13 +70,19 @@ The built files will be in `_build/x64-Debug/`:
 ```
 ScriptBridge/
 ├── src/
-│   ├── ScriptBridge.cpp    # Main mod implementation
-│   └── ScriptBridge.h
+│   ├── ScriptBridge.cpp      # Main mod implementation
+│   ├── ScriptBridge.h
+│   ├── features/             # High-level game APIs
+│   └── scripting/            # Lua bindings & script management
 ├── libs/
-│   ├── LuaJIT/             # LuaJIT submodule
-│   └── sol2/               # Sol2 submodule
+│   ├── LuaJIT/               # LuaJIT submodule
+│   ├── sol2/                 # Sol2 submodule
+│   └── sol_ImGui/            # ImGui-Lua bindings (header-only)
+├── scripts/                  # Example Lua scripts
+│   ├── autorun/              # Scripts loaded automatically
+│   └── *.lua
 ├── cmake/
-├── vcpkg/                  # vcpkg submodule
+├── vcpkg/                    # vcpkg submodule
 └── CMakeLists.txt
 ```
 
@@ -82,9 +90,48 @@ ScriptBridge/
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| [ZHMModSDK](https://github.com/OrfeasZ/ZHMModSDK) | v4.0.0-rc.1 | Hitman 3 modding framework |
+| [ZHMModSDK](https://github.com/OrfeasZ/ZHMModSDK) | v4.0.0-rc.2 | Hitman 3 modding framework |
 | [LuaJIT](https://github.com/LuaJIT/LuaJIT) | Latest | Lua runtime |
 | [Sol2](https://github.com/ThePhD/sol2) | v3.5.0 | C++ Lua bindings |
+| [sol_ImGui](libs/sol_ImGui/) | Custom fork | ImGui bindings for Lua (header-only, included) |
+
+> **Note**: `sol_ImGui` is included in the repository as a header-only library. No additional setup required.
+
+## Lua API
+
+### ImGui (200+ functions)
+
+```lua
+function OnDrawUI()
+    ImGui.SetNextWindowSize(300, 200, ImGuiCond.FirstUseEver)
+    
+    if ImGui.Begin("My Window") then
+        ImGui.Text("Hello from Lua!")
+        
+        if ImGui.Button("Click Me") then
+            print("Button clicked!")
+        end
+        
+        -- Sliders, inputs, color pickers, tables, menus, etc.
+    end
+    ImGui.End()  -- Always call End() after Begin()
+end
+```
+
+### Game API
+
+```lua
+-- Player
+Game.Player.IsValid()
+Game.Player.GetPosition()
+Game.Player.SetPosition(x, y, z)
+Game.Player.SetInvincible(bool)
+Game.Player.SetInvisible(bool)
+
+-- Camera
+local cam = Game.Camera.GetCurrent()
+cam.Fov = 90 * (3.14159 / 180)
+```
 
 ## License
 

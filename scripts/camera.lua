@@ -83,9 +83,9 @@ function OnDrawUI()
             ImGui.TextColored(1, 1, 0, 1, "Waiting for Camera...")
             ImGui.TextWrapped("Enter a level to access camera controls.")
         end
-
-        ImGui.End()
     end
+    -- ImGui.End() must ALWAYS be called after ImGui.Begin(), even if Begin() returns false
+    ImGui.End()
 end
 
 -- Console functions (can be called from Lua console if available)

@@ -13,6 +13,8 @@
 #include <Glacier/ZResource.h>
 #include <Glacier/ZOutfit.h>
 #include <Glacier/SExternalReferences.h>
+#include <Glacier/ZContentKitManager.h>
+#include <Glacier/ZSpatialEntity.h>
 
 // =============================================================================
 // SINGLETON
@@ -281,4 +283,77 @@ int PlayerFeatures::GetOutfitVariation() const {
 
     return player->m_nOutfitVariation;
 }
+
+std::vector<PlayerFeatures::OutfitInfo> PlayerFeatures::GetAvailableOutfits() const {
+    std::vector<OutfitInfo> outfits;
+
+    if (!Globals::ContentKitManager) {
+        return outfits;
+    }
+
+    auto& repo = Globals::ContentKitManager->m_repositoryGlobalOutfitKits;
+
+    // Iterate through the repository map
+    // The map key is ZRepositoryID, value is TEntityRef<ZGlobalOutfitKit>
+    // We need to iterate manually as standard iterators might not work directly with the custom map type if it's not std::map
+    // Assuming it behaves like a standard container or we can access it via SDK methods
+
+    // Based on Player mod usage:
+    // s_ContentKitManager->m_repositoryGlobalOutfitKits is likely a ZMap or std::map
+
+    for (const auto& pair : repo) {
+        const ZRepositoryID& id = pair.first;
+        const TEntityRef<ZGlobalOutfitKit>& kit = pair.second;
+
+        if (kit.m_pInterfaceRef) {
+            OutfitInfo info;
+            info.name = kit.m_pInterfaceRef->m_sCommonName.c_str();
+            info.id = id.ToString().c_str();
+            outfits.push_back(info);
+        }
+    }
+
+    return outfits;
+}
+
+bool PlayerFeatures::SetOutfit(const std::string& outfitId) {
+    ZHitman5* player = GetRawPlayer();
+    if (!player) return false;
+
+    if (!Globals::ContentKitManager) return false;
+
+
+    ZRepositoryID targetId(ZString::AllocateFromCStr(outfitId.c_str()));
+
+    // Find the outfit kit
+    auto it = Globals::ContentKitManager->m_repositoryGlobalOutfitKits.find(targetId);
+    if (it == Globals::ContentKitManager->m_repositoryGlobalOutfitKits.end()) {
+        Logger::Error("[PlayerFeatures] Outfit ID not found: {}", outfitId);
+        return false;
+    }
+
+    TEntityRef<ZGlobalOutfitKit> kit = it->second;
+    if (!kit.m_pInterfaceRef) {
+        return false;
+    }
+
+    // Use default variation (0) and charset (0) for now
+    // We could expose these later if needed
+    uint8_t charSetIndex = 0;
+    uint8_t variationIndex = 0;
+
+    // Call the SDK function to set outfit
+    Functions::ZHitman5_SetOutfit->Call(
+        player,
+        kit,
+        charSetIndex,
+        variationIndex,
+        false, // bForce
+        false  // bInstant
+    );
+
+    Logger::Info("[PlayerFeatures] Set outfit to: {}", kit.m_pInterfaceRef->m_sCommonName.c_str());
+    return true;
+}
+
 

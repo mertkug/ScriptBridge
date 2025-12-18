@@ -21,6 +21,9 @@ set_target_properties(LuaJIT PROPERTIES
 # Sol2 configuration (single header - recommended)
 set(SOL2_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libs/sol2/single/single")
 
+# sol_ImGui configuration (ImGui bindings for sol2)
+set(SOL_IMGUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libs/sol_ImGui")
+
 # Create the ScriptBridge mod library.
 add_library(ScriptBridge SHARED
     # Core
@@ -51,6 +54,7 @@ target_compile_definitions(ScriptBridge PRIVATE
 # Add Sol2 include path (single header version)
 target_include_directories(ScriptBridge PRIVATE
     "${SOL2_DIR}/include"
+    "${SOL_IMGUI_DIR}"
 )
 
 # Set UTF-8 flag.
