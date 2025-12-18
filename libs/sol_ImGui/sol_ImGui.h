@@ -1,7 +1,7 @@
 #pragma once
 #include <imgui.h>
 #include <string>
-#include "sol.hpp"
+#include <sol/sol.hpp>
 
 namespace sol_ImGui
 {
