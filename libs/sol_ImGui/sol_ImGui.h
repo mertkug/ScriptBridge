@@ -52,7 +52,7 @@ namespace sol_ImGui
 	inline bool IsWindowHovered()																		{ return ImGui::IsWindowHovered(); }
 	inline bool IsWindowHovered(int flags)																{ return ImGui::IsWindowHovered(static_cast<ImGuiHoveredFlags>(flags)); }
 	inline ImDrawList* GetWindowDrawList()																{ return nullptr; /* TODO: GetWindowDrawList() ==> UNSUPPORTED */ }
-	inline float GetWindowDpiScale()																	{ return ImGui::GetWindowDpiScale(); }
+	// GetWindowDpiScale removed - not available in this ImGui version
 	inline ImGuiViewport* GetWindowViewport()															{ return nullptr; /* TODO: GetWindowViewport() ==> UNSUPPORTED */ }
 	inline std::tuple<float, float> GetWindowPos()														{ const auto vec2{ ImGui::GetWindowPos() };  return std::make_tuple(vec2.x, vec2.y); }
 	inline std::tuple<float, float> GetWindowSize()														{ const auto vec2{ ImGui::GetWindowSize() };  return std::make_tuple(vec2.x, vec2.y); }
@@ -92,7 +92,7 @@ namespace sol_ImGui
 	inline std::tuple<float, float> GetContentRegionAvail()												{ const auto vec2{ ImGui::GetContentRegionAvail() };  return std::make_tuple(vec2.x, vec2.y); }
 	inline std::tuple<float, float> GetWindowContentRegionMin()											{ const auto vec2{ ImGui::GetWindowContentRegionMin() };  return std::make_tuple(vec2.x, vec2.y); }
 	inline std::tuple<float, float> GetWindowContentRegionMax()											{ const auto vec2{ ImGui::GetWindowContentRegionMax() };  return std::make_tuple(vec2.x, vec2.y); }
-	inline float GetWindowContentRegionWidth()															{ return ImGui::GetWindowContentRegionWidth(); }
+	inline float GetWindowContentRegionWidth()															{ return ImGui::GetContentRegionAvail().x; } // Deprecated, using GetContentRegionAvail().x
 
 	// Windows Scrolling
 	inline float GetScrollX()																			{ return ImGui::GetScrollX(); }
@@ -141,8 +141,7 @@ namespace sol_ImGui
 	inline void PushTextWrapPos()																		{ ImGui::PushTextWrapPos(); }
 	inline void PushTextWrapPos(float wrapLocalPosX)													{ ImGui::PushTextWrapPos(wrapLocalPosX); }
 	inline void PopTextWrapPos()																		{ ImGui::PopTextWrapPos(); }
-	inline void PushAllowKeyboardFocus(bool allowKeyboardFocus)											{ ImGui::PushAllowKeyboardFocus(allowKeyboardFocus); }
-	inline void PopAllowKeyboardFocus()																	{ ImGui::PopAllowKeyboardFocus(); }
+	// PushAllowKeyboardFocus/PopAllowKeyboardFocus removed - deprecated in this ImGui version
 	inline void PushButtonRepeat(bool repeat)															{ ImGui::PushButtonRepeat(repeat); }
 	inline void PopButtonRepeat()																		{ ImGui::PopButtonRepeat(); }
 
@@ -1414,10 +1413,10 @@ namespace sol_ImGui
 		bool clicked = ImGui::ListBox(label.c_str(), &current_item, cstrings.data(), items_count, height_in_items);
 		return std::make_tuple(current_item, clicked);
 	}
-	inline bool ListBoxHeader(const std::string& label, float sizeX, float sizeY)						{ return ImGui::ListBoxHeader(label.c_str(), { sizeX, sizeY }); }
-	inline bool ListBoxHeader(const std::string& label, int items_count)								{ return ImGui::ListBoxHeader(label.c_str(), items_count); }
-	inline bool ListBoxHeader(const std::string& label, int items_count, int height_in_items)			{ return ImGui::ListBoxHeader(label.c_str(), items_count, height_in_items); }
-	inline void ListBoxFooter()																			{ ImGui::ListBoxFooter(); }
+	// ListBoxHeader/ListBoxFooter removed - deprecated, use BeginListBox/EndListBox
+	inline bool BeginListBox(const std::string& label, float sizeX, float sizeY)						{ return ImGui::BeginListBox(label.c_str(), { sizeX, sizeY }); }
+	inline bool BeginListBox(const std::string& label)													{ return ImGui::BeginListBox(label.c_str()); }
+	inline void EndListBox()																			{ ImGui::EndListBox(); }
 
 	// Widgets: Data Plotting
 	/* TODO: Widgets Data Plotting ==> UNSUPPORTED (barely used and quite long functions) */
@@ -1457,9 +1456,10 @@ namespace sol_ImGui
 	inline void EndPopup()																				{ ImGui::EndPopup(); }
 	inline void OpenPopup(const std::string& str_id)													{ ImGui::OpenPopup(str_id.c_str()); }
 	inline void OpenPopup(const std::string& str_id, int popup_flags)									{ ImGui::OpenPopup(str_id.c_str(), static_cast<ImGuiPopupFlags>(popup_flags)); }
-	inline bool OpenPopupContextItem()																	{ return ImGui::OpenPopupContextItem(); }
-	inline bool OpenPopupContextItem(const std::string& str_id)											{ return ImGui::OpenPopupContextItem(str_id.c_str()); }
-	inline bool OpenPopupContextItem(const std::string& str_id, int popup_flags)						{ return ImGui::OpenPopupContextItem(str_id.c_str(), static_cast<ImGuiPopupFlags>(popup_flags)); }
+	// OpenPopupContextItem removed - deprecated, use OpenPopupOnItemClick
+	inline void OpenPopupOnItemClick()																	{ ImGui::OpenPopupOnItemClick(); }
+	inline void OpenPopupOnItemClick(const std::string& str_id)											{ ImGui::OpenPopupOnItemClick(str_id.c_str()); }
+	inline void OpenPopupOnItemClick(const std::string& str_id, int popup_flags)						{ ImGui::OpenPopupOnItemClick(str_id.c_str(), static_cast<ImGuiPopupFlags>(popup_flags)); }
 	inline void CloseCurrentPopup()																		{ ImGui::CloseCurrentPopup(); }
 	inline bool BeginPopupContextItem()																	{ return ImGui::BeginPopupContextItem(); }
 	inline bool BeginPopupContextItem(const std::string& str_id)										{ return ImGui::BeginPopupContextItem(str_id.c_str()); }
@@ -1498,17 +1498,9 @@ namespace sol_ImGui
 	inline void EndTabItem()																			{ ImGui::EndTabItem(); }
 	inline void SetTabItemClosed(const std::string& tab_or_docked_window_label)							{ ImGui::SetTabItemClosed(tab_or_docked_window_label.c_str()); }
 
-	// Docking
-	inline void DockSpace(unsigned int id)																{ ImGui::DockSpace(id); }
-	inline void DockSpace(unsigned int id, float sizeX, float sizeY)									{ ImGui::DockSpace(id, { sizeX, sizeY }); }
-	inline void DockSpace(unsigned int id, float sizeX, float sizeY, int flags)							{ ImGui::DockSpace(id, { sizeX, sizeY }, static_cast<ImGuiDockNodeFlags>(flags)); }
-	inline unsigned int DockSpaceOverViewport()															{ return 0; /* TODO: DockSpaceOverViwport(...) ==> UNSUPPORTED */ }
-	inline void SetNextWindowDockID(unsigned int dock_id)												{ ImGui::SetNextWindowDockID(dock_id); }
-	inline void SetNextWindowDockID(unsigned int dock_id, int cond)										{ ImGui::SetNextWindowDockID(dock_id, static_cast<ImGuiCond>(cond)); }
-	inline void SetNextWindowClass()																	{  /* TODO: SetNextWindowClass(...) ==> UNSUPPORTED */ }
-	inline unsigned int GetWindowDockID()																{ return ImGui::GetWindowDockID(); }
-	inline bool IsWindowDocked()																		{ return ImGui::IsWindowDocked(); }
-	
+	// Docking - NOT AVAILABLE in this ImGui version (no docking support)
+	// DockSpace, SetNextWindowDockID, GetWindowDockID, IsWindowDocked are removed
+
 	// Logging
 	inline void LogToTTY()																				{ ImGui::LogToTTY(); }
 	inline void LogToTTY(int auto_open_depth)															{ ImGui::LogToTTY(auto_open_depth); }
@@ -1607,14 +1599,14 @@ namespace sol_ImGui
 	}
 
 	// Inputs Utilities: Keyboard
-	inline int GetKeyIndex(int imgui_key)																{ return ImGui::GetKeyIndex(static_cast<ImGuiKey>(imgui_key)); }
-	inline bool IsKeyDown(int user_key_index)															{ return ImGui::IsKeyDown(user_key_index); }
-	inline bool IsKeyPressed(int user_key_index)														{ return ImGui::IsKeyPressed(user_key_index); }
-	inline bool IsKeyPressed(int user_key_index, bool repeat)											{ return ImGui::IsKeyPressed(user_key_index, repeat); }
-	inline bool IsKeyReleased(int user_key_index)														{ return ImGui::IsKeyReleased(user_key_index); }
-	inline int GetKeyPressedAmount(int key_index, float repeat_delay, float rate)						{ return ImGui::GetKeyPressedAmount(key_index, repeat_delay, rate); }
-	inline void CaptureKeyboardFromApp()																{ ImGui::CaptureKeyboardFromApp(); }
-	inline void CaptureKeyboardFromApp(bool want_capture_keyboard_value)								{ ImGui::CaptureKeyboardFromApp(want_capture_keyboard_value); }
+	// GetKeyIndex removed - deprecated, keys are now directly passed as ImGuiKey
+	inline bool IsKeyDown(int key)																		{ return ImGui::IsKeyDown(static_cast<ImGuiKey>(key)); }
+	inline bool IsKeyPressed(int key)																	{ return ImGui::IsKeyPressed(static_cast<ImGuiKey>(key)); }
+	inline bool IsKeyPressed(int key, bool repeat)														{ return ImGui::IsKeyPressed(static_cast<ImGuiKey>(key), repeat); }
+	inline bool IsKeyReleased(int key)																	{ return ImGui::IsKeyReleased(static_cast<ImGuiKey>(key)); }
+	inline int GetKeyPressedAmount(int key, float repeat_delay, float rate)								{ return ImGui::GetKeyPressedAmount(static_cast<ImGuiKey>(key), repeat_delay, rate); }
+	// CaptureKeyboardFromApp removed - deprecated, use SetNextFrameWantCaptureKeyboard
+	inline void SetNextFrameWantCaptureKeyboard(bool want_capture_keyboard)								{ ImGui::SetNextFrameWantCaptureKeyboard(want_capture_keyboard); }
 
 	// Inputs Utilities: Mouse
 	inline bool IsMouseDown(int button)																	{ return ImGui::IsMouseDown(static_cast<ImGuiMouseButton>(button)); }
@@ -1637,8 +1629,8 @@ namespace sol_ImGui
 	inline void ResetMouseDragDelta(int button)															{ ImGui::ResetMouseDragDelta(static_cast<ImGuiMouseButton>(button)); }
 	inline int GetMouseCursor()																			{ return ImGui::GetMouseCursor(); }
 	inline void SetMouseCursor(int cursor_type)															{ ImGui::SetMouseCursor(static_cast<ImGuiMouseCursor>(cursor_type)); }
-	inline void CaptureMouseFromApp()																	{ ImGui::CaptureMouseFromApp(); }
-	inline void CaptureMouseFromApp(bool want_capture_mouse_value)										{ ImGui::CaptureMouseFromApp(want_capture_mouse_value); }
+	// CaptureMouseFromApp removed - deprecated, use SetNextFrameWantCaptureMouse
+	inline void SetNextFrameWantCaptureMouse(bool want_capture_mouse)									{ ImGui::SetNextFrameWantCaptureMouse(want_capture_mouse); }
 
 	// Clipboard Utilities
 	inline std::string GetClipboardText()																{ return std::string(ImGui::GetClipboardText()); }
@@ -1669,7 +1661,7 @@ namespace sol_ImGui
 			"NoNavInputs"				, ImGuiWindowFlags_NoNavInputs,
 			"NoNavFocus"				, ImGuiWindowFlags_NoNavFocus,
 			"UnsavedDocument"			, ImGuiWindowFlags_UnsavedDocument,
-			"NoDocking"					, ImGuiWindowFlags_NoDocking,
+			// NoDocking removed - docking not available
 
 			"NoNav"						, ImGuiWindowFlags_NoNav,
 			"NoDecoration"				, ImGuiWindowFlags_NoDecoration,
@@ -1680,15 +1672,8 @@ namespace sol_ImGui
 			"Tooltip"					, ImGuiWindowFlags_Tooltip,
 			"Popup"						, ImGuiWindowFlags_Popup,
 			"Modal"						, ImGuiWindowFlags_Modal,
-			"ChildMenu"					, ImGuiWindowFlags_ChildMenu,
-
-#ifdef CUSTOM_IMGUI
-			"DockNodeHost"				, ImGuiWindowFlags_DockNodeHost,
-			"NoClose"					, ImGuiWindowFlags_NoClose,
-			"NoDockTab"					, ImGuiWindowFlags_NoDockTab
-#else
-			"DockNodeHost"				, ImGuiWindowFlags_DockNodeHost
-#endif
+			"ChildMenu"					, ImGuiWindowFlags_ChildMenu
+			// DockNodeHost removed - docking not available
 		);
 #pragma endregion Window Flags
 
@@ -1767,8 +1752,7 @@ namespace sol_ImGui
 			"TabActive"					, ImGuiCol_TabActive,
 			"TabUnfocused"				, ImGuiCol_TabUnfocused,
 			"TabUnfocusedActive"		, ImGuiCol_TabUnfocusedActive,
-			"DockingPreview"			, ImGuiCol_DockingPreview,
-			"DockingEmptyBg"			, ImGuiCol_DockingEmptyBg,
+			// DockingPreview, DockingEmptyBg removed - docking not available
 			"PlotLines"					, ImGuiCol_PlotLines,
 			"PlotLinesHovered"			, ImGuiCol_PlotLinesHovered,
 			"PlotHistogram"				, ImGuiCol_PlotHistogram,
@@ -1807,7 +1791,7 @@ namespace sol_ImGui
 			"GrabMinSize"				, ImGuiStyleVar_GrabMinSize,
 			"GrabRounding"				, ImGuiStyleVar_GrabRounding,
 			"TabRounding"				, ImGuiStyleVar_TabRounding,
-			"SelectableRounding"		, ImGuiStyleVar_SelectableRounding,
+			// SelectableRounding removed - not available in this version
 			"SelectableTextAlign"		, ImGuiStyleVar_SelectableTextAlign,
 			"ButtonTextAlign"			, ImGuiStyleVar_ButtonTextAlign,
 			"COUNT"						, ImGuiStyleVar_COUNT
@@ -1855,14 +1839,13 @@ namespace sol_ImGui
 			"AllowTabInput"			, ImGuiInputTextFlags_AllowTabInput,
 			"CtrlEnterForNewLine"	, ImGuiInputTextFlags_CtrlEnterForNewLine,
 			"NoHorizontalScroll"	, ImGuiInputTextFlags_NoHorizontalScroll,
-			"AlwaysInsertMode"		, ImGuiInputTextFlags_AlwaysInsertMode,
+			// AlwaysInsertMode removed - deprecated
 			"ReadOnly"				, ImGuiInputTextFlags_ReadOnly,
 			"Password"				, ImGuiInputTextFlags_Password,
 			"NoUndoRedo"			, ImGuiInputTextFlags_NoUndoRedo,
 			"CharsScientific"		, ImGuiInputTextFlags_CharsScientific,
-			"CallbackResize"		, ImGuiInputTextFlags_CallbackResize,
-			"Multiline"				, ImGuiInputTextFlags_Multiline,
-			"NoMarkEdited"			, ImGuiInputTextFlags_NoMarkEdited
+			"CallbackResize"		, ImGuiInputTextFlags_CallbackResize
+			// Multiline, NoMarkEdited removed - internal flags
 		);
 #pragma endregion InputText Flags
 
@@ -1894,14 +1877,8 @@ namespace sol_ImGui
 			"InputRGB"				, ImGuiColorEditFlags_InputRGB,
 			"InputHSV"				, ImGuiColorEditFlags_InputHSV,
 
-			"_OptionsDefault"		, ImGuiColorEditFlags__OptionsDefault,
-
-			"_DisplayMask"			, ImGuiColorEditFlags__DisplayMask,
-			"_DataTypeMask"			, ImGuiColorEditFlags__DataTypeMask,
-			"_PickerMask"			, ImGuiColorEditFlags__PickerMask,
-			"_InputMask"			, ImGuiColorEditFlags__InputMask,
-
-			"RGB"					, ImGuiColorEditFlags_RGB
+			"DefaultOptions"		, ImGuiColorEditFlags_DefaultOptions_
+			// Internal masks removed - _DisplayMask, _DataTypeMask, _PickerMask, _InputMask, RGB
 		);
 #pragma endregion ColorEdit Flags
 
@@ -1980,17 +1957,7 @@ namespace sol_ImGui
 		);
 #pragma endregion TabItem Flags
 
-#pragma region DockNode Flags
-		lua.new_enum("ImGuiDockNodeFlags",
-			"None"							, ImGuiDockNodeFlags_None,
-			"KeepAliveOnly"					, ImGuiDockNodeFlags_KeepAliveOnly,
-			"NoDockingInCentralNode"		, ImGuiDockNodeFlags_NoDockingInCentralNode,
-			"PassthruCentralNode"			, ImGuiDockNodeFlags_PassthruCentralNode,
-			"NoSplit"						, ImGuiDockNodeFlags_NoSplit,
-			"NoResize"						, ImGuiDockNodeFlags_NoResize,
-			"AutoHideTabBar"				, ImGuiDockNodeFlags_AutoHideTabBar
-		);
-#pragma endregion DockNode Flags
+// DockNode Flags removed - docking not available in this ImGui version
 
 #pragma region MouseButton
 		lua.new_enum("ImGuiMouseButton",
@@ -2018,7 +1985,7 @@ namespace sol_ImGui
 			"Space"							, ImGuiKey_Space,
 			"Enter"							, ImGuiKey_Enter,
 			"Escape"						, ImGuiKey_Escape,
-			"KeyPadEnter"					, ImGuiKey_KeyPadEnter,
+			"KeyPadEnter"					, ImGuiKey_KeypadEnter,
 			"A"								, ImGuiKey_A,
 			"C"								, ImGuiKey_C,
 			"V"								, ImGuiKey_V,
@@ -2080,10 +2047,10 @@ namespace sol_ImGui
 																sol::resolve<bool(int)>(IsWindowFocused)
 															));
 		ImGui.set_function("IsWindowHovered"				, sol::overload(
-																sol::resolve<bool()>(IsWindowHovered),
-																sol::resolve<bool(int)>(IsWindowHovered)
+															sol::resolve<bool()>(IsWindowHovered),
+															sol::resolve<bool(int)>(IsWindowHovered)
 															));
-		ImGui.set_function("GetWindowDpiScale"				, GetWindowDpiScale);
+		// GetWindowDpiScale removed - not available
 		ImGui.set_function("GetWindowPos"					, GetWindowPos);
 		ImGui.set_function("GetWindowSize"					, GetWindowSize);
 		ImGui.set_function("GetWindowWidth"					, GetWindowWidth);
@@ -2203,8 +2170,7 @@ namespace sol_ImGui
 																	sol::resolve<void(float)>(PushTextWrapPos)
 															));
 		ImGui.set_function("PopTextWrapPos"					, PopTextWrapPos);
-		ImGui.set_function("PushAllowKeyboardFocus"			, PushAllowKeyboardFocus);
-		ImGui.set_function("PopAllowKeyboardFocus"			, PopAllowKeyboardFocus);
+		// PushAllowKeyboardFocus/PopAllowKeyboardFocus removed - deprecated
 		ImGui.set_function("PushButtonRepeat"				, PushButtonRepeat);
 		ImGui.set_function("PopButtonRepeat"				, PopButtonRepeat);
 #pragma endregion Parameters stacks (current window)
@@ -2543,12 +2509,11 @@ namespace sol_ImGui
 																sol::resolve<std::tuple<int, bool>(const std::string&, int, const sol::table&, int)>(ListBox),
 																sol::resolve<std::tuple<int, bool>(const std::string&, int, const sol::table&, int, int)>(ListBox)
 															));
-		ImGui.set_function("ListBoxHeader"					, sol::overload(
-																sol::resolve<bool(const std::string&, float, float)>(ListBoxHeader),
-																sol::resolve<bool(const std::string&, int)>(ListBoxHeader),
-																sol::resolve<bool(const std::string&, int, int)>(ListBoxHeader)
+		ImGui.set_function("BeginListBox"					, sol::overload(
+																sol::resolve<bool(const std::string&, float, float)>(BeginListBox),
+																sol::resolve<bool(const std::string&)>(BeginListBox)
 															));
-		ImGui.set_function("ListBoxFooter"					, ListBoxFooter);
+		ImGui.set_function("EndListBox"						, EndListBox);
 #pragma endregion Widgets: List Boxes
 
 #pragma region Widgets: Value() Helpers
@@ -2600,10 +2565,10 @@ namespace sol_ImGui
 																sol::resolve<void(const std::string&)>(OpenPopup),
 																sol::resolve<void(const std::string&, int)>(OpenPopup)
 															));
-		ImGui.set_function("OpenPopupContextItem"			, sol::overload(
-																sol::resolve<bool()>(OpenPopupContextItem),
-																sol::resolve<bool(const std::string&)>(OpenPopupContextItem),
-																sol::resolve<bool(const std::string&, int)>(OpenPopupContextItem)
+		ImGui.set_function("OpenPopupOnItemClick"			, sol::overload(
+																sol::resolve<void()>(OpenPopupOnItemClick),
+																sol::resolve<void(const std::string&)>(OpenPopupOnItemClick),
+																sol::resolve<void(const std::string&, int)>(OpenPopupOnItemClick)
 															));
 		ImGui.set_function("CloseCurrentPopup"				, CloseCurrentPopup);
 		ImGui.set_function("BeginPopupContextItem"			, sol::overload(
@@ -2664,19 +2629,7 @@ namespace sol_ImGui
 		ImGui.set_function("SetTabItemClosed"				, SetTabItemClosed);
 #pragma endregion Tab Bars, Tabs
 
-#pragma region Docking
-		ImGui.set_function("DockSpace"						, sol::overload(
-																sol::resolve<void(unsigned int)>(DockSpace),
-																sol::resolve<void(unsigned int, float, float)>(DockSpace),
-																sol::resolve<void(unsigned int, float, float, int)>(DockSpace)
-															));
-		ImGui.set_function("SetNextWindowDockID"			, sol::overload(
-																sol::resolve<void(unsigned int)>(SetNextWindowDockID),
-																sol::resolve<void(unsigned int, int)>(SetNextWindowDockID)
-															));
-		ImGui.set_function("GetWindowDockID"				, GetWindowDockID);
-		ImGui.set_function("IsWindowDocked"					, IsWindowDocked);
-#pragma endregion Docking
+// Docking region removed - not available in this ImGui version
 
 #pragma region Logging / Capture
 		ImGui.set_function("LogToTTY"						, sol::overload(
@@ -2769,17 +2722,15 @@ namespace sol_ImGui
 #pragma endregion Color Utilities
 
 #pragma region Inputs Utilities: Keyboard
-		ImGui.set_function("GetKeyIndex"					, GetKeyIndex);
+		// GetKeyIndex removed - deprecated
 		ImGui.set_function("IsKeyDown"						, IsKeyDown);
 		ImGui.set_function("IsKeyPressed"					, sol::overload(
 																sol::resolve<bool(int)>(IsKeyPressed),
 																sol::resolve<bool(int, bool)>(IsKeyPressed)
 															));
 		ImGui.set_function("IsKeyReleased"					, IsKeyReleased);
-		ImGui.set_function("CaptureKeyboardFromApp"			, sol::overload(
-																sol::resolve<void()>(CaptureKeyboardFromApp),
-																sol::resolve<void(bool)>(CaptureKeyboardFromApp)
-															));
+		// CaptureKeyboardFromApp removed - deprecated, use SetNextFrameWantCaptureKeyboard
+		ImGui.set_function("SetNextFrameWantCaptureKeyboard", SetNextFrameWantCaptureKeyboard);
 #pragma endregion Inputs Utilities: Keyboard
 
 #pragma region Inputs Utilities: Mouse
@@ -2812,10 +2763,8 @@ namespace sol_ImGui
 															));
 		ImGui.set_function("GetMouseCursor"					, GetMouseCursor);
 		ImGui.set_function("SetMouseCursor"					, SetMouseCursor);
-		ImGui.set_function("CaptureMouseFromApp"			, sol::overload(
-																sol::resolve<void()>(CaptureMouseFromApp),
-																sol::resolve<void(bool)>(CaptureMouseFromApp)
-															));
+		// CaptureMouseFromApp removed - deprecated, use SetNextFrameWantCaptureMouse
+		ImGui.set_function("SetNextFrameWantCaptureMouse"	, SetNextFrameWantCaptureMouse);
 #pragma endregion Inputs Utilities: Mouse
 		
 #pragma region Clipboard Utilities
