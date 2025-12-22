@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <filesystem>
+#include <Logging.h>
 #include <unordered_map>
 
 /**
@@ -100,7 +101,28 @@ public:
      * e.g., CallGlobal("OnUpdate", deltaTime)
      */
     template<typename... Args>
-    void CallGlobal(const std::string& funcName, Args&&... args);
+    void CallGlobal(const std::string& functionName, Args&&... args) {
+        for (auto& script : m_Scripts) {
+            if (script.isLoaded && !script.hasError) {
+                auto env = m_Environments[script.name];
+                sol::protected_function func = env[functionName];
+                if (func.valid()) {
+                    auto result = func(std::forward<Args>(args)...);
+                    if (!result.valid()) {
+                        sol::error err = result;
+                        script.hasError = true;
+                        script.lastError = err.what();
+                        Logger::Error("[ScriptManager] Error in script '{}' function '{}': {}", script.name, functionName, err.what());
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * @brief Called when an actor is created
+     */
+    void OnActorCreated(class ZActor* p_Actor);
 
     /**
      * @brief Enable/disable hot-reload
@@ -129,24 +151,3 @@ public:
     bool m_HotReloadEnabled = true;
     float m_LastCheckTime = 0.0f;
 };
-
-// Template implementation
-template<typename... Args>
-void ScriptManager::CallGlobal(const std::string& funcName, Args&&... args) {
-    if (!m_Lua) return;
-
-    for (const auto& script : m_Scripts) {
-        if (!script.isLoaded) continue;
-
-        if (auto it = m_Environments.find(script.name); it != m_Environments.end()) {
-            sol::optional<sol::function> func = it->second[funcName];
-            if (func) {
-                auto result = func.value()(std::forward<Args>(args)...);
-                if (!result.valid()) {
-                    sol::error err = result;
-                    // Log error but continue
-                }
-            }
-        }
-    }
-}

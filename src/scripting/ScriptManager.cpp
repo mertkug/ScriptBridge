@@ -2,6 +2,7 @@
 #include <Logging.h>
 #include <fstream>
 #include <sstream>
+#include <Glacier/ZActor.h>
 
 // =============================================================================
 // SINGLETON
@@ -365,6 +366,15 @@ bool ScriptManager::HasScriptUI(const std::string& scriptName) const {
         }
     }
     return false;
+}
+
+// =============================================================================
+// EVENTS
+// =============================================================================
+
+void ScriptManager::OnActorCreated(ZActor* p_Actor) {
+    // Forward to all scripts
+    CallGlobal("OnActorCreated", p_Actor);
 }
 
 // =============================================================================

@@ -154,6 +154,8 @@ void ScriptBridge::OnEngineInitialized() {
     Hooks::ZEntitySceneContext_LoadScene->AddDetour(this, &ScriptBridge::OnLoadScene);
     Hooks::ZEntitySceneContext_ClearScene->AddDetour(this, &ScriptBridge::OnClearScene);
     Hooks::ZActor_ZActor->AddDetour(this, &ScriptBridge::OnActorCreated);
+    Hooks::ZSecuritySystemCameraManager_OnFrameUpdate->AddDetour(this, &ScriptBridge::ZSecuritySystemCameraManager_OnFrameUpdate);
+    Hooks::ZSecuritySystemCamera_FrameUpdate->AddDetour(this, &ScriptBridge::ZSecuritySystemCamera_FrameUpdate);
 }
 
 ScriptBridge::~ScriptBridge() {
@@ -206,9 +208,23 @@ DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnClearScene, ZEntitySceneContext* th, 
     return {HookAction::Continue()};
 }
 
-DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnActorCreated, ZActor* th, ZComponentCreateInfo* createInfo) {
-    p_Hook->CallOriginal(th, createInfo);
-    return {HookAction::Return()};
+DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnActorCreated, ZActor* p_Actor, ZComponentCreateInfo* p_CreateInfo) {
+    ScriptManager::Get().OnActorCreated(p_Actor);
+    return HookResult<void>(HookAction::Continue());
+}
+
+DEFINE_PLUGIN_DETOUR(ScriptBridge, void, ZSecuritySystemCameraManager_OnFrameUpdate, ZSecuritySystemCameraManager* th, const SGameUpdateEvent* const updateEvent) {
+    if (PlayerFeatures::Get().IsInvisible()) {
+        return HookResult<void>(HookAction::Return());
+    }
+    return HookResult<void>(HookAction::Continue());
+}
+
+DEFINE_PLUGIN_DETOUR(ScriptBridge, void, ZSecuritySystemCamera_FrameUpdate, ZSecuritySystemCamera* th, const SGameUpdateEvent* const updateEvent) {
+    if (PlayerFeatures::Get().IsInvisible()) {
+        return HookResult<void>(HookAction::Return());
+    }
+    return HookResult<void>(HookAction::Continue());
 }
 
 DEFINE_ZHM_PLUGIN(ScriptBridge);

@@ -7,18 +7,23 @@
 #include <Logging.h>
 #include <Globals.h>
 #include <Functions.h>
+#include <Hook.h>
 #include <IModSDK.h>
+#include <IPluginInterface.h>
 
 #include <Glacier/ZModule.h>
 #include <Glacier/ZResource.h>
 #include <Glacier/ZOutfit.h>
 #include <Glacier/SExternalReferences.h>
+#include <Glacier/SGameUpdateEvent.h>
 #include <Glacier/ZContentKitManager.h>
 #include <Glacier/ZSpatialEntity.h>
 
 // =============================================================================
 // SINGLETON
 // =============================================================================
+
+class ZSecuritySystemCamera;
 
 PlayerFeatures& PlayerFeatures::Get() {
     static PlayerFeatures instance;
@@ -98,6 +103,8 @@ bool PlayerFeatures::EnsureAICrippleEntity() {
         return false;
     }
 
+    SExternalReferences s_ExternalRefs;
+
     // Spawn the entity
     Functions::ZEntityManager_NewEntity->Call(
         Globals::EntityManager,
@@ -105,7 +112,7 @@ bool PlayerFeatures::EnsureAICrippleEntity() {
         "",
         s_AICrippleEntityFactory,
         s_Scene.m_ref,
-        {},
+        s_ExternalRefs,
         -1
     );
 
@@ -355,5 +362,4 @@ bool PlayerFeatures::SetOutfit(const std::string& outfitId) {
     Logger::Info("[PlayerFeatures] Set outfit to: {}", kit.m_pInterfaceRef->m_sCommonName.c_str());
     return true;
 }
-
 

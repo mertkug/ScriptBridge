@@ -1,54 +1,43 @@
---[[
-    Autorun Script: God Mode
-
-    This script is in the 'autorun' folder, so it will automatically
-    load when a level is loaded.
-
-    It enables invincibility and invisibility for the player.
-]]
-
-local isEnabled = false
+-- Godmode Script for ScriptBridge
 
 function OnLoad()
-    print("[godmode] Autorun script loaded!")
-
-    -- Wait a moment for player to be ready
-    -- In a real implementation, you might want to use a callback system
-end
-
-function EnableGodMode()
-    if Game.Player.IsValid() then
-        Game.Player.SetInvincible(true)
-        Game.Player.SetInvisible(true)
-        isEnabled = true
-        print("[godmode] God mode ENABLED - You are invincible and invisible!")
-    else
-        print("[godmode] Cannot enable god mode - player not valid")
-    end
-end
-
-function DisableGodMode()
-    if Game.Player.IsValid() then
-        Game.Player.SetInvincible(false)
-        Game.Player.SetInvisible(false)
-        isEnabled = false
-        print("[godmode] God mode DISABLED")
-    end
-end
-
-function ToggleGodMode()
-    if isEnabled then
-        DisableGodMode()
-    else
-        EnableGodMode()
-    end
+    print("[Godmode] Script loaded!")
 end
 
 function OnUnload()
-    -- Disable god mode when script is unloaded
-    if isEnabled then
-        DisableGodMode()
+    if Game.Player.IsValid() and Game.Player.IsInvincible() then
+        Game.Player.SetInvincible(false)
     end
-    print("[godmode] Script unloaded")
+end
+
+function OnDrawUI(showUI)
+    if ImGui.Begin("Godmode") then
+        if Game.Player.IsValid() then
+            -- Get actual state from the game/engine
+            local isInvincible = Game.Player.IsInvincible()
+
+            -- sol_ImGui::Checkbox returns (newValue, pressed)
+            local isInvincible = Game.Player.IsInvincible()
+            local newInvincible, pressedInvincible = ImGui.Checkbox("Is Invincible", isInvincible)
+
+            if pressedInvincible then
+                Game.Player.SetInvincible(newInvincible)
+                print("[Godmode] Invincibility Toggled: " .. tostring(newInvincible))
+            end
+
+            ImGui.SameLine()
+
+            local isInvisible = Game.Player.IsInvisible()
+            local newInvisible, pressedInvisible = ImGui.Checkbox("Is Invisible", isInvisible)
+
+            if pressedInvisible then
+                Game.Player.SetInvisible(newInvisible)
+                print("[Godmode] Invisibility Toggled: " .. tostring(newInvisible))
+            end
+        else
+            ImGui.Text("Player not found")
+        end
+    end
+    ImGui.End()
 end
 

@@ -26,6 +26,10 @@ private:
     DECLARE_PLUGIN_DETOUR(ScriptBridge, void, OnClearScene, ZEntitySceneContext*, bool);
     DECLARE_PLUGIN_DETOUR(ScriptBridge, void, OnActorCreated, ZActor*, ZComponentCreateInfo*);
 
+    // Camera Detours for Invisibility
+    DECLARE_PLUGIN_DETOUR(ScriptBridge, void, ZSecuritySystemCameraManager_OnFrameUpdate, ZSecuritySystemCameraManager*, const SGameUpdateEvent* const);
+    DECLARE_PLUGIN_DETOUR(ScriptBridge, void, ZSecuritySystemCamera_FrameUpdate, ZSecuritySystemCamera*, const SGameUpdateEvent* const);
+
     bool m_ShowMessage = false;
 
     // Camera FOV Control
