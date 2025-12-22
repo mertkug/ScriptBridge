@@ -13,11 +13,8 @@ end
 function OnDrawUI(showUI)
     if ImGui.Begin("Godmode") then
         if Game.Player.IsValid() then
-            -- Get actual state from the game/engine
             local isInvincible = Game.Player.IsInvincible()
 
-            -- sol_ImGui::Checkbox returns (newValue, pressed)
-            local isInvincible = Game.Player.IsInvincible()
             local newInvincible, pressedInvincible = ImGui.Checkbox("Is Invincible", isInvincible)
 
             if pressedInvincible then
