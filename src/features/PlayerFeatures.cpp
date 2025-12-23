@@ -43,6 +43,14 @@ void PlayerFeatures::Shutdown() {
 
     // Cleanup AICrippleEntity
     if (m_AICrippleEntity.m_pEntity) {
+        // Ensure we reset the state on the player before deleting the entity
+        if (m_IsInvincible) {
+            m_AICrippleEntity.SignalInputPin("SetHeroVulnerable");
+        }
+        if (m_IsInvisible) {
+            m_AICrippleEntity.SignalInputPin("SetHeroVisible");
+        }
+
         Functions::ZEntityManager_DeleteEntity->Call(
             Globals::EntityManager,
             m_AICrippleEntity,
@@ -56,8 +64,6 @@ void PlayerFeatures::Shutdown() {
 
     m_IsInvincible = false;
     m_IsInvisible = false;
-    m_IsInfiniteAmmoEnabled = false;
-    m_IsMovementDisabled = false;
 }
 
 // =============================================================================
@@ -182,10 +188,10 @@ bool PlayerFeatures::IsInvisible() const {
 // =============================================================================
 
 bool PlayerFeatures::SetInfiniteAmmo(bool enabled) {
-    m_IsInfiniteAmmoEnabled = enabled;
     auto& helper = CrippleBoxHelper::Get();
 
     if (enabled) {
+        helper.EnableFeature(CrippleBoxFeature::InfiniteAmmo);
         bool success = helper.ApplyProperty([](ZHM5CrippleBox* box) {
             box->m_bLimitedAmmo = false;
         });
@@ -196,21 +202,25 @@ bool PlayerFeatures::SetInfiniteAmmo(bool enabled) {
         return success;
     }
 
-    // When disabling, delete entity if no other properties are active
-    if (!m_IsMovementDisabled) {
-        helper.DestroyEntity();
-    } else {
+    // When disabling
+    helper.DisableFeature(CrippleBoxFeature::InfiniteAmmo);
+
+    if (helper.HasActiveFeatures()) {
+        // Other features still active, just reset this property
         helper.ApplyProperty([](ZHM5CrippleBox* box) {
             box->m_bLimitedAmmo = true;
         });
+    } else {
+        // No features active, destroy entity
+        helper.TryDestroyEntity();
     }
 
     Logger::Info("[PlayerFeatures] Infinite Ammo: OFF");
     return true;
 }
 
-bool PlayerFeatures::IsInfiniteAmmoEnabled() const {
-    return m_IsInfiniteAmmoEnabled;
+bool PlayerFeatures::IsInfiniteAmmoEnabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::InfiniteAmmo);
 }
 
 // =============================================================================
@@ -218,10 +228,10 @@ bool PlayerFeatures::IsInfiniteAmmoEnabled() const {
 // =============================================================================
 
 bool PlayerFeatures::SetMovementDisabled(bool disabled) {
-    m_IsMovementDisabled = disabled;
     auto& helper = CrippleBoxHelper::Get();
 
     if (disabled) {
+        helper.EnableFeature(CrippleBoxFeature::MovementDisabled);
         bool success = helper.ApplyProperty([](ZHM5CrippleBox* box) {
             box->m_bMovementAllowed = false;
         });
@@ -232,23 +242,67 @@ bool PlayerFeatures::SetMovementDisabled(bool disabled) {
         return success;
     }
 
-    // When enabling movement, delete entity if no other properties are active
-    if (!m_IsInfiniteAmmoEnabled) {
-        helper.DestroyEntity();
-    } else {
+    // When enabling movement
+    helper.DisableFeature(CrippleBoxFeature::MovementDisabled);
+
+    if (helper.HasActiveFeatures()) {
+        // Other features still active, just reset this property
         helper.ApplyProperty([](ZHM5CrippleBox* box) {
             box->m_bMovementAllowed = true;
         });
+    } else {
+        // No features active, destroy entity
+        helper.TryDestroyEntity();
     }
 
     Logger::Info("[PlayerFeatures] Movement: ENABLED");
     return true;
 }
 
-bool PlayerFeatures::IsMovementDisabled() const {
-    return m_IsMovementDisabled;
+bool PlayerFeatures::IsMovementDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::MovementDisabled);
 }
 
+
+// =============================================================================
+// PLAYER RELATED VARIOUS
+// =============================================================================
+
+bool PlayerFeatures::SetFiberwireKillDisabled(bool disabled) {
+    auto& helper = CrippleBoxHelper::Get();
+
+    if (disabled) {
+        helper.EnableFeature(CrippleBoxFeature::FiberwireKillDisabled);
+        bool success = helper.ApplyProperty([](ZHM5CrippleBox* box) {
+            box->m_bFiberWireKill = false;
+        });
+
+        if (success) {
+            Logger::Info("[PlayerFeatures] Fiberwire Kill: DISABLED");
+        }
+        return success;
+    }
+
+    // When enabling fiberwire kill
+    helper.DisableFeature(CrippleBoxFeature::FiberwireKillDisabled);
+
+    if (helper.HasActiveFeatures()) {
+        // Other features still active, just reset this property
+        helper.ApplyProperty([](ZHM5CrippleBox* box) {
+            box->m_bFiberWireKill = true;
+        });
+    } else {
+        // No features active, destroy entity
+        helper.TryDestroyEntity();
+    }
+
+    Logger::Info("[PlayerFeatures] Fiberwire Kill: ENABLED");
+    return true;
+}
+
+bool PlayerFeatures::IsFiberwireKillDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::FiberwireKillDisabled);
+}
 
 // =============================================================================
 // POSITION & MOVEMENT
@@ -439,4 +493,3 @@ bool PlayerFeatures::SetOutfit(const std::string& outfitId) {
     Logger::Info("[PlayerFeatures] Set outfit to: {}", kit.m_pInterfaceRef->m_sCommonName.c_str());
     return true;
 }
-

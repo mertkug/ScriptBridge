@@ -74,7 +74,21 @@ void BindPlayerModule(sol::table& game_ns) {
         return PlayerFeatures::Get().IsInfiniteAmmoEnabled();
     });
 
+    player_ns.set_function("SetMovementDisabled", [](bool disabled) -> bool {
+        return PlayerFeatures::Get().SetMovementDisabled(disabled);
+    });
 
+    player_ns.set_function("IsMovementDisabled", []() -> bool {
+        return PlayerFeatures::Get().IsMovementDisabled();
+    });
+
+    player_ns.set_function("SetFiberwireKillDisabled", [](bool disabled) -> bool {
+        return PlayerFeatures::Get().SetFiberwireKillDisabled(disabled);
+    });
+
+    player_ns.set_function("IsFiberwireKillDisabled", []() -> bool {
+        return PlayerFeatures::Get().IsFiberwireKillDisabled();
+    });
 
     // =========================================================================
     // POSITION & MOVEMENT

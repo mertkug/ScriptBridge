@@ -96,12 +96,12 @@ public:
      * @param enabled true to enable, false to disable
      * @return true if successful
      */
-    bool SetInfiniteAmmo(bool enabled);
+    static bool SetInfiniteAmmo(bool enabled);
 
     /**
      * @brief Check if infinite ammo is currently enabled
      */
-    bool IsInfiniteAmmoEnabled() const;
+    static bool IsInfiniteAmmoEnabled() ;
 
     /**
      * @brief Disable or enable player movement
@@ -109,12 +109,19 @@ public:
      * @param disabled true to disable movement, false to enable
      * @return true if successful
      */
-    bool SetMovementDisabled(bool disabled);
+    static bool SetMovementDisabled(bool disabled);
 
     /**
      * @brief Check if player movement is currently disabled
      */
-    bool IsMovementDisabled() const;
+    static bool IsMovementDisabled() ;
+
+    static bool SetFiberwireKillDisabled(bool disabled);
+
+    /**
+     * @brief Check if fiberwire kill is currently disabled
+     */
+    static bool IsFiberwireKillDisabled() ;
 
     // -------------------------------------------------------------------------
     // POSITION & MOVEMENT
@@ -212,6 +219,4 @@ private:
     ZEntityRef m_AICrippleEntity;
     bool m_IsInvincible = false;
     bool m_IsInvisible = false;
-    bool m_IsInfiniteAmmoEnabled = false;
-    bool m_IsMovementDisabled = false;
 };

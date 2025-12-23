@@ -47,6 +47,15 @@ void CrippleBoxHelper::DestroyEntity() {
         );
         m_Entity = {};
     }
+    m_ActiveFeatures = CrippleBoxFeature::None;
+}
+
+bool CrippleBoxHelper::TryDestroyEntity() {
+    if (!HasActiveFeatures()) {
+        DestroyEntity();
+        return true;
+    }
+    return false;
 }
 
 bool CrippleBoxHelper::CreateEntity() {
@@ -88,4 +97,22 @@ bool CrippleBoxHelper::CreateEntity() {
     return true;
 }
 
+// =============================================================================
+// FEATURE TRACKING
+// =============================================================================
 
+void CrippleBoxHelper::EnableFeature(CrippleBoxFeature feature) {
+    m_ActiveFeatures |= feature;
+}
+
+void CrippleBoxHelper::DisableFeature(CrippleBoxFeature feature) {
+    m_ActiveFeatures &= ~feature;
+}
+
+bool CrippleBoxHelper::IsFeatureEnabled(CrippleBoxFeature feature) const {
+    return (m_ActiveFeatures & feature) != CrippleBoxFeature::None;
+}
+
+bool CrippleBoxHelper::HasActiveFeatures() const {
+    return m_ActiveFeatures != CrippleBoxFeature::None;
+}
