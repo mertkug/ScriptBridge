@@ -87,6 +87,36 @@ public:
     bool IsInvisible() const;
 
     // -------------------------------------------------------------------------
+    // INFINITE AMMO
+    // -------------------------------------------------------------------------
+
+    /**
+     * @brief Set infinite ammo mode
+     * Uses ZHM5CrippleBox for infinite ammo
+     * @param enabled true to enable, false to disable
+     * @return true if successful
+     */
+    bool SetInfiniteAmmo(bool enabled);
+
+    /**
+     * @brief Check if infinite ammo is currently enabled
+     */
+    bool IsInfiniteAmmoEnabled() const;
+
+    /**
+     * @brief Disable or enable player movement
+     * Uses ZHM5CrippleBox for movement control
+     * @param disabled true to disable movement, false to enable
+     * @return true if successful
+     */
+    bool SetMovementDisabled(bool disabled);
+
+    /**
+     * @brief Check if player movement is currently disabled
+     */
+    bool IsMovementDisabled() const;
+
+    // -------------------------------------------------------------------------
     // POSITION & MOVEMENT
     // -------------------------------------------------------------------------
 
@@ -119,6 +149,7 @@ public:
      * @param yaw Rotation around Z axis (degrees)
      */
     bool SetRotation(float yaw);
+
 
     // -------------------------------------------------------------------------
     // OUTFIT
@@ -181,4 +212,6 @@ private:
     ZEntityRef m_AICrippleEntity;
     bool m_IsInvincible = false;
     bool m_IsInvisible = false;
+    bool m_IsInfiniteAmmoEnabled = false;
+    bool m_IsMovementDisabled = false;
 };

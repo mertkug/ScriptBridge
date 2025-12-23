@@ -1,4 +1,5 @@
 #include "PlayerFeatures.h"
+#include "CrippleBoxHelper.h"
 
 // Math types first
 #include <Glacier/ZMath.h>
@@ -7,15 +8,12 @@
 #include <Logging.h>
 #include <Globals.h>
 #include <Functions.h>
-#include <Hook.h>
 #include <IModSDK.h>
-#include <IPluginInterface.h>
 
 #include <Glacier/ZModule.h>
 #include <Glacier/ZResource.h>
 #include <Glacier/ZOutfit.h>
 #include <Glacier/SExternalReferences.h>
-#include <Glacier/SGameUpdateEvent.h>
 #include <Glacier/ZContentKitManager.h>
 #include <Glacier/ZSpatialEntity.h>
 
@@ -53,8 +51,13 @@ void PlayerFeatures::Shutdown() {
         m_AICrippleEntity = {};
     }
 
+    // Cleanup CrippleBox via helper
+    CrippleBoxHelper::Get().DestroyEntity();
+
     m_IsInvincible = false;
     m_IsInvisible = false;
+    m_IsInfiniteAmmoEnabled = false;
+    m_IsMovementDisabled = false;
 }
 
 // =============================================================================
@@ -135,6 +138,7 @@ ZSpatialEntity* PlayerFeatures::GetSpatialEntity() const {
     return ref.QueryInterface<ZSpatialEntity>();
 }
 
+
 // =============================================================================
 // INVINCIBILITY & INVISIBILITY
 // =============================================================================
@@ -172,6 +176,79 @@ bool PlayerFeatures::SetInvisible(bool enabled) {
 bool PlayerFeatures::IsInvisible() const {
     return m_IsInvisible;
 }
+
+// =============================================================================
+// AMMO
+// =============================================================================
+
+bool PlayerFeatures::SetInfiniteAmmo(bool enabled) {
+    m_IsInfiniteAmmoEnabled = enabled;
+    auto& helper = CrippleBoxHelper::Get();
+
+    if (enabled) {
+        bool success = helper.ApplyProperty([](ZHM5CrippleBox* box) {
+            box->m_bLimitedAmmo = false;
+        });
+
+        if (success) {
+            Logger::Info("[PlayerFeatures] Infinite Ammo: ON");
+        }
+        return success;
+    }
+
+    // When disabling, delete entity if no other properties are active
+    if (!m_IsMovementDisabled) {
+        helper.DestroyEntity();
+    } else {
+        helper.ApplyProperty([](ZHM5CrippleBox* box) {
+            box->m_bLimitedAmmo = true;
+        });
+    }
+
+    Logger::Info("[PlayerFeatures] Infinite Ammo: OFF");
+    return true;
+}
+
+bool PlayerFeatures::IsInfiniteAmmoEnabled() const {
+    return m_IsInfiniteAmmoEnabled;
+}
+
+// =============================================================================
+// MOVEMENT CONTROL
+// =============================================================================
+
+bool PlayerFeatures::SetMovementDisabled(bool disabled) {
+    m_IsMovementDisabled = disabled;
+    auto& helper = CrippleBoxHelper::Get();
+
+    if (disabled) {
+        bool success = helper.ApplyProperty([](ZHM5CrippleBox* box) {
+            box->m_bMovementAllowed = false;
+        });
+
+        if (success) {
+            Logger::Info("[PlayerFeatures] Movement: DISABLED");
+        }
+        return success;
+    }
+
+    // When enabling movement, delete entity if no other properties are active
+    if (!m_IsInfiniteAmmoEnabled) {
+        helper.DestroyEntity();
+    } else {
+        helper.ApplyProperty([](ZHM5CrippleBox* box) {
+            box->m_bMovementAllowed = true;
+        });
+    }
+
+    Logger::Info("[PlayerFeatures] Movement: ENABLED");
+    return true;
+}
+
+bool PlayerFeatures::IsMovementDisabled() const {
+    return m_IsMovementDisabled;
+}
+
 
 // =============================================================================
 // POSITION & MOVEMENT

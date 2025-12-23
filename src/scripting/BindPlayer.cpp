@@ -63,6 +63,20 @@ void BindPlayerModule(sol::table& game_ns) {
     });
 
     // =========================================================================
+    // INFINITE AMMO
+    // =========================================================================
+
+    player_ns.set_function("SetInfiniteAmmo", [](bool enabled) -> bool {
+        return PlayerFeatures::Get().SetInfiniteAmmo(enabled);
+    });
+
+    player_ns.set_function("IsInfiniteAmmoEnabled", []() -> bool {
+        return PlayerFeatures::Get().IsInfiniteAmmoEnabled();
+    });
+
+
+
+    // =========================================================================
     // POSITION & MOVEMENT
     // =========================================================================
 
