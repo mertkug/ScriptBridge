@@ -187,36 +187,12 @@ bool PlayerFeatures::IsInvisible() const {
 // AMMO
 // =============================================================================
 
-bool PlayerFeatures::SetInfiniteAmmo(bool enabled) {
-    auto& helper = CrippleBoxHelper::Get();
-
-    if (enabled) {
-        helper.EnableFeature(CrippleBoxFeature::InfiniteAmmo);
-        bool success = helper.ApplyProperty([](ZHM5CrippleBox* box) {
-            box->m_bLimitedAmmo = false;
-        });
-
-        if (success) {
-            Logger::Info("[PlayerFeatures] Infinite Ammo: ON");
-        }
-        return success;
-    }
-
-    // When disabling
-    helper.DisableFeature(CrippleBoxFeature::InfiniteAmmo);
-
-    if (helper.HasActiveFeatures()) {
-        // Other features still active, just reset this property
-        helper.ApplyProperty([](ZHM5CrippleBox* box) {
-            box->m_bLimitedAmmo = true;
-        });
-    } else {
-        // No features active, destroy entity
-        helper.TryDestroyEntity();
-    }
-
-    Logger::Info("[PlayerFeatures] Infinite Ammo: OFF");
-    return true;
+bool PlayerFeatures::SetInfiniteAmmo(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bLimitedAmmo>(
+        CrippleBoxFeature::InfiniteAmmo,
+        disabled,
+        "Infinite Ammo"
+    );
 }
 
 bool PlayerFeatures::IsInfiniteAmmoEnabled() {
@@ -228,35 +204,11 @@ bool PlayerFeatures::IsInfiniteAmmoEnabled() {
 // =============================================================================
 
 bool PlayerFeatures::SetMovementDisabled(bool disabled) {
-    auto& helper = CrippleBoxHelper::Get();
-
-    if (disabled) {
-        helper.EnableFeature(CrippleBoxFeature::MovementDisabled);
-        bool success = helper.ApplyProperty([](ZHM5CrippleBox* box) {
-            box->m_bMovementAllowed = false;
-        });
-
-        if (success) {
-            Logger::Info("[PlayerFeatures] Movement: DISABLED");
-        }
-        return success;
-    }
-
-    // When enabling movement
-    helper.DisableFeature(CrippleBoxFeature::MovementDisabled);
-
-    if (helper.HasActiveFeatures()) {
-        // Other features still active, just reset this property
-        helper.ApplyProperty([](ZHM5CrippleBox* box) {
-            box->m_bMovementAllowed = true;
-        });
-    } else {
-        // No features active, destroy entity
-        helper.TryDestroyEntity();
-    }
-
-    Logger::Info("[PlayerFeatures] Movement: ENABLED");
-    return true;
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bMovementAllowed>(
+        CrippleBoxFeature::MovementDisabled,
+        disabled,
+        "Movement Disable"
+    );
 }
 
 bool PlayerFeatures::IsMovementDisabled() {
@@ -269,39 +221,27 @@ bool PlayerFeatures::IsMovementDisabled() {
 // =============================================================================
 
 bool PlayerFeatures::SetFiberwireKillDisabled(bool disabled) {
-    auto& helper = CrippleBoxHelper::Get();
-
-    if (disabled) {
-        helper.EnableFeature(CrippleBoxFeature::FiberwireKillDisabled);
-        bool success = helper.ApplyProperty([](ZHM5CrippleBox* box) {
-            box->m_bFiberWireKill = false;
-        });
-
-        if (success) {
-            Logger::Info("[PlayerFeatures] Fiberwire Kill: DISABLED");
-        }
-        return success;
-    }
-
-    // When enabling fiberwire kill
-    helper.DisableFeature(CrippleBoxFeature::FiberwireKillDisabled);
-
-    if (helper.HasActiveFeatures()) {
-        // Other features still active, just reset this property
-        helper.ApplyProperty([](ZHM5CrippleBox* box) {
-            box->m_bFiberWireKill = true;
-        });
-    } else {
-        // No features active, destroy entity
-        helper.TryDestroyEntity();
-    }
-
-    Logger::Info("[PlayerFeatures] Fiberwire Kill: ENABLED");
-    return true;
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bFiberWireKill>(
+        CrippleBoxFeature::FiberwireKillDisabled,
+        disabled,
+        "Fiberwire Kill"
+    );
 }
 
 bool PlayerFeatures::IsFiberwireKillDisabled() {
     return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::FiberwireKillDisabled);
+}
+
+bool PlayerFeatures::SetLedgesDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bLedges>(
+        CrippleBoxFeature::LedgesDisabled,
+        disabled,
+        "Ledge Grab"
+    );
+}
+
+bool PlayerFeatures::IsLedgesDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::LedgesDisabled);
 }
 
 // =============================================================================

@@ -63,31 +63,39 @@ void BindPlayerModule(sol::table& game_ns) {
     });
 
     // =========================================================================
-    // INFINITE AMMO
+    // PLAYER VARIOUS
     // =========================================================================
 
     player_ns.set_function("SetInfiniteAmmo", [](bool enabled) -> bool {
-        return PlayerFeatures::Get().SetInfiniteAmmo(enabled);
+        return PlayerFeatures::SetInfiniteAmmo(enabled);
     });
 
     player_ns.set_function("IsInfiniteAmmoEnabled", []() -> bool {
-        return PlayerFeatures::Get().IsInfiniteAmmoEnabled();
+        return PlayerFeatures::IsInfiniteAmmoEnabled();
     });
 
     player_ns.set_function("SetMovementDisabled", [](bool disabled) -> bool {
-        return PlayerFeatures::Get().SetMovementDisabled(disabled);
+        return PlayerFeatures::SetMovementDisabled(disabled);
     });
 
     player_ns.set_function("IsMovementDisabled", []() -> bool {
-        return PlayerFeatures::Get().IsMovementDisabled();
+        return PlayerFeatures::IsMovementDisabled();
     });
 
     player_ns.set_function("SetFiberwireKillDisabled", [](bool disabled) -> bool {
-        return PlayerFeatures::Get().SetFiberwireKillDisabled(disabled);
+        return PlayerFeatures::SetFiberwireKillDisabled(disabled);
     });
 
     player_ns.set_function("IsFiberwireKillDisabled", []() -> bool {
-        return PlayerFeatures::Get().IsFiberwireKillDisabled();
+        return PlayerFeatures::IsFiberwireKillDisabled();
+    });
+
+    player_ns.set_function("SetLedgesDisabled", [](bool disabled) -> bool {
+        return PlayerFeatures::SetLedgesDisabled(disabled);
+    });
+
+    player_ns.set_function("IsLedgesDisabled", []() -> bool {
+        return PlayerFeatures::IsLedgesDisabled();
     });
 
     // =========================================================================

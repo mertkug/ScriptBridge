@@ -78,9 +78,20 @@ function OnDrawUI(showUI)
             Game.Player.SetFiberwireKillDisabled(newFiberwireDisabled)
             print("[Godmode] Fiberwire Kill Disabled: " .. tostring(newFiberwireDisabled))
         end
+
+        Imgui.Seperator()
+
+        -- Ledges
+        local isLedgesDisabled = Game.Player.IsLedgesDisabled()
+        local newLedgesDisabled, pressedLedgesDisabled = ImGui.Checkbox("Disable Ledge Grab", isLedgesDisabled)
+        if pressedLedgesDisabled then
+            Game.Player.SetLedgesDisabled(newLedgesDisabled)
+            print("[Godmode] Ledge Grab Disabled: " .. tostring(newLedgesDisabled))
+        end
     else
         ImGui.Text("Player not found")
     end
 
     ImGui.End()
 end
+

@@ -18,6 +18,7 @@ enum class CrippleBoxFeature : uint32_t {
     InfiniteAmmo    = 1 << 0,
     MovementDisabled = 1 << 1,
     FiberwireKillDisabled = 1 << 2,
+    LedgesDisabled = 1 << 3,
     // Add more features here as needed:
     // SomeFeature   = 1 << 3,
     // AnotherFeature = 1 << 4,

@@ -8,6 +8,8 @@
 #include <vector>
 #include <string>
 
+#include "CrippleBoxHelper.h"
+
 /**
  * @brief High-level Player Features API
  *
@@ -123,6 +125,16 @@ public:
      */
     static bool IsFiberwireKillDisabled() ;
 
+    /**
+     * @brief Disable or enable ledge grabs
+     * Uses ZHM5CrippleBox for ledge control
+     * @param disabled true to disable ledges, false to enable
+     * @return true if successful
+	 */
+    static bool SetLedgesDisabled(bool disabled);
+
+    static bool IsLedgesDisabled();
+
     // -------------------------------------------------------------------------
     // POSITION & MOVEMENT
     // -------------------------------------------------------------------------
@@ -219,4 +231,14 @@ private:
     ZEntityRef m_AICrippleEntity;
     bool m_IsInvincible = false;
     bool m_IsInvisible = false;
+
+
+    template <bool ZHM5CrippleBox::*Member>
+    static bool ToggleCrippleBoxFeature(
+        CrippleBoxFeature feature,
+        bool disabled,
+        const char* logName
+    );
 };
+
+#include "PlayerFeatures.inl"
