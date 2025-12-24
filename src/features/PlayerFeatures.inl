@@ -1,3 +1,5 @@
+#pragma once
+
 template <bool ZHM5CrippleBox::*Member>
 bool PlayerFeatures::ToggleCrippleBoxFeature(
     const CrippleBoxFeature feature,
@@ -14,7 +16,7 @@ bool PlayerFeatures::ToggleCrippleBoxFeature(
         });
 
         if (success) {
-            Logger::Info("[PlayerFeatures] %s: DISABLED", logName);
+            Logger::Info("[PlayerFeatures] {}: DISABLED", logName);
         }
         return success;
     }
@@ -29,6 +31,6 @@ bool PlayerFeatures::ToggleCrippleBoxFeature(
         helper.TryDestroyEntity();
     }
 
-    Logger::Info("[PlayerFeatures] %s: ENABLED", logName);
+    Logger::Info("[PlayerFeatures] {}: ENABLED", logName);
     return true;
 }

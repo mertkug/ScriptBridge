@@ -183,42 +183,52 @@ bool PlayerFeatures::IsInvisible() const {
     return m_IsInvisible;
 }
 
-// =============================================================================
-// AMMO
-// =============================================================================
+bool PlayerFeatures::SetAIBehaviorsDisabled(bool enabled) {
+    if (!EnsureAICrippleEntity()) {
+        return false;
+    }
 
-bool PlayerFeatures::SetInfiniteAmmo(bool disabled) {
-    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bLimitedAmmo>(
-        CrippleBoxFeature::InfiniteAmmo,
-        disabled,
-        "Infinite Ammo"
-    );
+    const std::string pinName = enabled ? "DisableBehaviors" : "EnableBehaviors";
+    m_AICrippleEntity.SignalInputPin(pinName);
+    m_IsAIBehavioursDisabled = enabled;
+
+    Logger::Info("[PlayerFeatures] Invisibility: {}", enabled ? "ON" : "OFF");
+    return true;
 }
+
+bool PlayerFeatures::IsAIBehaviorsDisabled() const {
+    return m_IsAIBehavioursDisabled;
+}
+
+
+// =============================================================================
+// CORE/GROUP EXCLUDED
+// =============================================================================
 
 bool PlayerFeatures::IsInfiniteAmmoEnabled() {
     return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::InfiniteAmmo);
 }
 
-// =============================================================================
-// MOVEMENT CONTROL
-// =============================================================================
+bool PlayerFeatures::SetInfiniteAmmoEnabled(bool enabled) {
+    // Infinite ammo ON => limited ammo OFF (so we "disable" limited ammo)
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bLimitedAmmo>(
+        CrippleBoxFeature::InfiniteAmmo,
+        enabled,
+        "Infinite Ammo"
+    );
+}
 
 bool PlayerFeatures::SetMovementDisabled(bool disabled) {
     return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bMovementAllowed>(
         CrippleBoxFeature::MovementDisabled,
         disabled,
-        "Movement Disable"
+        "Movement"
     );
 }
 
 bool PlayerFeatures::IsMovementDisabled() {
     return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::MovementDisabled);
 }
-
-
-// =============================================================================
-// PLAYER RELATED VARIOUS
-// =============================================================================
 
 bool PlayerFeatures::SetFiberwireKillDisabled(bool disabled) {
     return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bFiberWireKill>(
@@ -227,21 +237,445 @@ bool PlayerFeatures::SetFiberwireKillDisabled(bool disabled) {
         "Fiberwire Kill"
     );
 }
-
 bool PlayerFeatures::IsFiberwireKillDisabled() {
     return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::FiberwireKillDisabled);
 }
 
+// =============================================================================
+// TRAVERSAL/ENV
+// =============================================================================
+
 bool PlayerFeatures::SetLedgesDisabled(bool disabled) {
     return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bLedges>(
-        CrippleBoxFeature::LedgesDisabled,
-        disabled,
-        "Ledge Grab"
-    );
+        CrippleBoxFeature::LedgesDisabled, disabled, "Ledge Grab");
 }
-
 bool PlayerFeatures::IsLedgesDisabled() {
     return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::LedgesDisabled);
+}
+
+bool PlayerFeatures::SetLadderDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bLadder>(
+        CrippleBoxFeature::LadderDisabled, disabled, "Ladder");
+}
+bool PlayerFeatures::IsLadderDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::LadderDisabled);
+}
+
+bool PlayerFeatures::SetClimbWindowDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bClimbWindow>(
+        CrippleBoxFeature::ClimbWindowDisabled, disabled, "Climb Window");
+}
+bool PlayerFeatures::IsClimbWindowDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::ClimbWindowDisabled);
+}
+
+bool PlayerFeatures::SetPullVictimFromWindowDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bPullVictimFromWindow>(
+        CrippleBoxFeature::PullVictimFromWindowDisabled, disabled, "Pull Victim From Window");
+}
+bool PlayerFeatures::IsPullVictimFromWindowDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::PullVictimFromWindowDisabled);
+}
+
+bool PlayerFeatures::SetCoverDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCover>(
+        CrippleBoxFeature::CoverDisabled, disabled, "Cover");
+}
+bool PlayerFeatures::IsCoverDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CoverDisabled);
+}
+
+bool PlayerFeatures::SetCoverTakedownDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCoverTakedown>(
+        CrippleBoxFeature::CoverTakedownDisabled, disabled, "Cover Takedown");
+}
+bool PlayerFeatures::IsCoverTakedownDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CoverTakedownDisabled);
+}
+
+bool PlayerFeatures::SetCoverScaleDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCoverScale>(
+        CrippleBoxFeature::CoverScaleDisabled, disabled, "Cover Scale");
+}
+bool PlayerFeatures::IsCoverScaleDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CoverScaleDisabled);
+}
+
+bool PlayerFeatures::SetCoverToCoverDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCoverToCover>(
+        CrippleBoxFeature::CoverToCoverDisabled, disabled, "Cover To Cover");
+}
+bool PlayerFeatures::IsCoverToCoverDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CoverToCoverDisabled);
+}
+
+bool PlayerFeatures::SetBlindFireDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bBlindFire>(
+        CrippleBoxFeature::BlindFireDisabled, disabled, "Blind Fire");
+}
+bool PlayerFeatures::IsBlindFireDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::BlindFireDisabled);
+}
+
+// =============================================================================
+// NPC & BODY Interactions
+// =============================================================================
+
+bool PlayerFeatures::SetTakeClothesDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bTakeClothes>(
+        CrippleBoxFeature::TakeClothesDisabled, disabled, "Take Clothes");
+}
+bool PlayerFeatures::IsTakeClothesDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::TakeClothesDisabled);
+}
+
+bool PlayerFeatures::SetThrowBodyOverRailDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bThrowBodyOverRail>(
+        CrippleBoxFeature::ThrowBodyOverRailDisabled, disabled, "Throw Body Over Rail");
+}
+bool PlayerFeatures::IsThrowBodyOverRailDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::ThrowBodyOverRailDisabled);
+}
+
+bool PlayerFeatures::SetDumpBodyDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bDumpBody>(
+        CrippleBoxFeature::DumpBodyDisabled, disabled, "Dump Body");
+}
+bool PlayerFeatures::IsDumpBodyDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::DumpBodyDisabled);
+}
+
+bool PlayerFeatures::SetDragBodyDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bDragBody>(
+        CrippleBoxFeature::DragBodyDisabled, disabled, "Drag Body");
+}
+bool PlayerFeatures::IsDragBodyDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::DragBodyDisabled);
+}
+
+bool PlayerFeatures::SetGrabVictimDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bGrabVictim>(
+        CrippleBoxFeature::GrabVictimDisabled, disabled, "Grab Victim");
+}
+bool PlayerFeatures::IsGrabVictimDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::GrabVictimDisabled);
+}
+
+bool PlayerFeatures::SetPushVictimThroughWindowDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bPushVictimThroughWindowAndRail>(
+        CrippleBoxFeature::PushVictimThroughWindowDisabled, disabled, "Push Victim Through Window/Rail");
+}
+bool PlayerFeatures::IsPushVictimThroughWindowDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::PushVictimThroughWindowDisabled);
+}
+
+bool PlayerFeatures::SetKickVictimOverLedgeDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bKickVictimOverLedge>(
+        CrippleBoxFeature::KickVictimOverLedgeDisabled, disabled, "Kick Victim Over Ledge");
+}
+bool PlayerFeatures::IsKickVictimOverLedgeDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::KickVictimOverLedgeDisabled);
+}
+
+// =============================================================================
+// DOORs & HIDING & WORLD INTERACTIONS
+// =============================================================================
+bool PlayerFeatures::SetOperateCPDoorDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bOperateCPDoor>(
+        CrippleBoxFeature::OperateCPDoorDisabled, disabled, "Operate CP Door");
+}
+bool PlayerFeatures::IsOperateCPDoorDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::OperateCPDoorDisabled);
+}
+
+bool PlayerFeatures::SetHideInClosetDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bHideInCloset>(
+        CrippleBoxFeature::HideInClosetDisabled, disabled, "Hide In Closet");
+}
+bool PlayerFeatures::IsHideInClosetDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::HideInClosetDisabled);
+}
+
+bool PlayerFeatures::SetInteractionsDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bInteractions>(
+        CrippleBoxFeature::InteractionsDisabled, disabled, "Interactions");
+}
+bool PlayerFeatures::IsInteractionsDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::InteractionsDisabled);
+}
+
+// =============================================================================
+// ITEM USAGE
+// =============================================================================
+bool PlayerFeatures::SetItemsDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bItems>(
+        CrippleBoxFeature::ItemsDisabled, disabled, "Items");
+}
+bool PlayerFeatures::IsItemsDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::ItemsDisabled);
+}
+
+bool PlayerFeatures::SetPickupItemDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bPickupItem>(
+        CrippleBoxFeature::PickupItemDisabled, disabled, "Pickup Item");
+}
+bool PlayerFeatures::IsPickupItemDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::PickupItemDisabled);
+}
+
+bool PlayerFeatures::SetDropItemDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bDropItem>(
+        CrippleBoxFeature::DropItemDisabled, disabled, "Drop Item");
+}
+bool PlayerFeatures::IsDropItemDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::DropItemDisabled);
+}
+
+bool PlayerFeatures::SetThrowItemDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bThrowItem>(
+        CrippleBoxFeature::ThrowItemDisabled, disabled, "Throw Item");
+}
+bool PlayerFeatures::IsThrowItemDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::ThrowItemDisabled);
+}
+
+bool PlayerFeatures::SetPlaceItemDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bPlaceItem>(
+        CrippleBoxFeature::PlaceItemDisabled, disabled, "Place Item");
+}
+bool PlayerFeatures::IsPlaceItemDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::PlaceItemDisabled);
+}
+
+bool PlayerFeatures::SetCanHolsterItemsDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCanHolsterItems>(
+        CrippleBoxFeature::CanHolsterItemsDisabled, disabled, "Holster Items");
+}
+bool PlayerFeatures::IsCanHolsterItemsDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CanHolsterItemsDisabled);
+}
+
+// =============================================================================
+// CLOSE COMBAT
+// =============================================================================
+
+bool PlayerFeatures::SetCloseCombatDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCloseCombat>(
+        CrippleBoxFeature::CloseCombatDisabled, disabled, "Close Combat");
+}
+bool PlayerFeatures::IsCloseCombatDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CloseCombatDisabled);
+}
+
+bool PlayerFeatures::SetCloseCombatSnapNeckDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCloseCombatSnapNeck>(
+        CrippleBoxFeature::CloseCombatSnapNeckDisabled, disabled, "CC Snap Neck");
+}
+bool PlayerFeatures::IsCloseCombatSnapNeckDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CloseCombatSnapNeckDisabled);
+}
+
+bool PlayerFeatures::SetCloseCombatChokeDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCloseCombatChoke>(
+        CrippleBoxFeature::CloseCombatChokeDisabled, disabled, "CC Choke");
+}
+bool PlayerFeatures::IsCloseCombatChokeDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CloseCombatChokeDisabled);
+}
+
+bool PlayerFeatures::SetCloseCombatPistolFinishDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCloseCombatPistolFinish>(
+        CrippleBoxFeature::CloseCombatPistolFinishDisabled, disabled, "CC Pistol Finish");
+}
+bool PlayerFeatures::IsCloseCombatPistolFinishDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CloseCombatPistolFinishDisabled);
+}
+
+bool PlayerFeatures::SetCloseCombatPropsDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCloseCombatProps>(
+        CrippleBoxFeature::CloseCombatPropsDisabled, disabled, "CC Props");
+}
+bool PlayerFeatures::IsCloseCombatPropsDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CloseCombatPropsDisabled);
+}
+
+bool PlayerFeatures::SetCloseCombatStandardDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCloseCombatStandard>(
+        CrippleBoxFeature::CloseCombatStandardDisabled, disabled, "CC Standard");
+}
+bool PlayerFeatures::IsCloseCombatStandardDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CloseCombatStandardDisabled);
+}
+
+bool PlayerFeatures::SetCloseCombatFakeSwingDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCloseCombatFakeSwing>(
+        CrippleBoxFeature::CloseCombatFakeSwingDisabled, disabled, "CC Fake Swing");
+}
+bool PlayerFeatures::IsCloseCombatFakeSwingDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CloseCombatFakeSwingDisabled);
+}
+
+// =============================================================================
+// AIMING & SHOOTING
+// =============================================================================
+
+bool PlayerFeatures::SetAimDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bAim>(
+        CrippleBoxFeature::AimDisabled, disabled, "Aim");
+}
+bool PlayerFeatures::IsAimDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::AimDisabled);
+}
+
+bool PlayerFeatures::SetHairTriggerDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bHairTrigger>(
+        CrippleBoxFeature::HairTriggerDisabled, disabled, "Hair Trigger");
+}
+bool PlayerFeatures::IsHairTriggerDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::HairTriggerDisabled);
+}
+
+bool PlayerFeatures::SetFireDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bFire>(
+        CrippleBoxFeature::FireDisabled, disabled, "Fire");
+}
+bool PlayerFeatures::IsFireDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::FireDisabled);
+}
+
+
+// =============================================================================
+// CAMERA
+// =============================================================================
+bool PlayerFeatures::SetGameCameraAutoAlignDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bGameCameraAutoAlign>(
+        CrippleBoxFeature::GameCameraAutoAlignDisabled, disabled, "Camera Auto Align");
+}
+bool PlayerFeatures::IsGameCameraAutoAlignDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::GameCameraAutoAlignDisabled);
+}
+
+bool PlayerFeatures::SetCameraSideDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bCameraSide>(
+        CrippleBoxFeature::CameraSideDisabled, disabled, "Camera Side");
+}
+bool PlayerFeatures::IsCameraSideDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::CameraSideDisabled);
+}
+
+bool PlayerFeatures::SetSelfieModeDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bNotSelfieMode>(
+        CrippleBoxFeature::SelfieModeDisabled, disabled, "Selfie Mode");
+}
+bool PlayerFeatures::IsSelfieModeDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::SelfieModeDisabled);
+}
+
+bool PlayerFeatures::SetUseDeathAnimationDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bUseDeathAnimation>(
+        CrippleBoxFeature::UseDeathAnimationDisabled, disabled, "Death Animation");
+}
+bool PlayerFeatures::IsUseDeathAnimationDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::UseDeathAnimationDisabled);
+}
+
+// =============================================================================
+// INSTINCT & UI
+// =============================================================================
+
+bool PlayerFeatures::SetInstinctDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bInstinct>(
+        CrippleBoxFeature::InstinctDisabled, disabled, "Instinct");
+}
+bool PlayerFeatures::IsInstinctDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::InstinctDisabled);
+}
+
+bool PlayerFeatures::SetOpenLogbookDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bOpenLogbook>(
+        CrippleBoxFeature::OpenLogbookDisabled, disabled, "Open Logbook");
+}
+bool PlayerFeatures::IsOpenLogbookDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::OpenLogbookDisabled);
+}
+
+bool PlayerFeatures::SetOpenPauseMenuDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bOpenPauseMenu>(
+        CrippleBoxFeature::OpenPauseMenuDisabled, disabled, "Open Pause Menu");
+}
+bool PlayerFeatures::IsOpenPauseMenuDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::OpenPauseMenuDisabled);
+}
+
+// =============================================================================
+// VR
+// =============================================================================
+bool PlayerFeatures::SetVRTurnDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bVRTurn>(
+        CrippleBoxFeature::VRTurnDisabled, disabled, "VR Turn");
+}
+bool PlayerFeatures::IsVRTurnDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::VRTurnDisabled);
+}
+
+bool PlayerFeatures::SetVRThrowDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bVRThrow>(
+        CrippleBoxFeature::VRThrowDisabled, disabled, "VR Throw");
+}
+bool PlayerFeatures::IsVRThrowDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::VRThrowDisabled);
+}
+
+// =============================================================================
+// Various Movement related permissions
+// =============================================================================
+
+bool PlayerFeatures::SetRunDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bRun>(
+        CrippleBoxFeature::RunDisabled, disabled, "Run");
+}
+bool PlayerFeatures::IsRunDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::RunDisabled);
+}
+
+bool PlayerFeatures::SetFastWalkDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bFastWalk>(
+        CrippleBoxFeature::FastWalkDisabled, disabled, "Fast Walk");
+}
+bool PlayerFeatures::IsFastWalkDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::FastWalkDisabled);
+}
+
+bool PlayerFeatures::SetSneakDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bSneak>(
+        CrippleBoxFeature::SneakDisabled, disabled, "Sneak");
+}
+bool PlayerFeatures::IsSneakDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::SneakDisabled);
+}
+
+bool PlayerFeatures::SetNoSnapSneakDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bNoSnapSneak>(
+        CrippleBoxFeature::NoSnapSneakDisabled, disabled, "No-Snap Sneak");
+}
+bool PlayerFeatures::IsNoSnapSneakDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::NoSnapSneakDisabled);
+}
+
+bool PlayerFeatures::SetStandUpDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bStandUp>(
+        CrippleBoxFeature::StandUpDisabled, disabled, "Stand Up");
+}
+bool PlayerFeatures::IsStandUpDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::StandUpDisabled);
+}
+
+bool PlayerFeatures::SetTurnDisabled(bool disabled) {
+    return ToggleCrippleBoxFeature<&ZHM5CrippleBox::m_bTurn>(
+        CrippleBoxFeature::TurnDisabled, disabled, "Turn");
+}
+bool PlayerFeatures::IsTurnDisabled() {
+    return CrippleBoxHelper::Get().IsFeatureEnabled(CrippleBoxFeature::TurnDisabled);
 }
 
 // =============================================================================
