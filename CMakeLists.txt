@@ -33,9 +33,11 @@ add_library(ScriptBridge SHARED
     # Features (High-level APIs)
     src/features/PlayerFeatures.cpp
     src/features/PlayerFeatures.h
-    src/features/CrippleBoxHelper.cpp
-    src/features/CrippleBoxHelper.h
 
+    src/helpers/CrippleBoxHelper.cpp
+    src/helpers/CrippleBoxHelper.h
+    src/helpers/EntitySpawner.cpp
+    src/helpers/EntitySpawner.h
     # Scripting (Lua bindings & management)
     src/scripting/LuaBinder.cpp
     src/scripting/LuaBinder.h
