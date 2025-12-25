@@ -39,14 +39,7 @@ bool CrippleBoxHelper::EnsureEntity() {
 }
 
 void CrippleBoxHelper::DestroyEntity() {
-    if (m_Entity.m_pEntity) {
-        Functions::ZEntityManager_DeleteEntity->Call(
-            Globals::EntityManager,
-            m_Entity,
-            {}
-        );
-        m_Entity = {};
-    }
+    EntitySpawner::DeleteEntity(m_Entity);
     m_ActiveFeatures = CrippleBoxFeature::None;
 }
 
@@ -61,7 +54,8 @@ bool CrippleBoxHelper::TryDestroyEntity() {
 bool CrippleBoxHelper::CreateEntity() {
     constexpr auto s_CrippleBoxFactoryId = ResId<"[modules:/zhm5cripplebox.class].pc_entitytype">;
     
-    return EntitySpawner::SpawnFromResourceId<s_CrippleBoxFactoryId>(
+    return EntitySpawner::SpawnFromResourceId(
+        s_CrippleBoxFactoryId,
         m_Entity,
         "[CrippleBoxHelper]"
     );

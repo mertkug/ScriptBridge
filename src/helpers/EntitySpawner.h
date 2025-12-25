@@ -31,38 +31,14 @@ struct EntitySpawnResult {
 class EntitySpawner {
 public:
     /**
-     * @brief Spawn an entity from a resource path
-     * @param resourcePath The resource path (e.g., "[modules:/zhm5cripplebox.class].pc_entitytype")
-     * @param logPrefix Optional prefix for log messages (e.g., "[CrippleBoxHelper]")
-     * @return EntitySpawnResult containing the spawned entity or error info
-     */
-    static EntitySpawnResult SpawnFromResource(
-        const std::string& resourcePath,
-        const std::string& logPrefix = "[EntitySpawner]"
-    );
-
-    /**
-     * @brief Spawn an entity from a pre-computed resource ID
-     * @tparam ResourceId The compile-time resource ID
-     * @param outEntity Reference to store the spawned entity
-     * @param logPrefix Optional prefix for log messages
-     * @return true if entity was spawned successfully
-     */
-    template<unsigned long long ResourceId>
-    static bool SpawnFromResourceId(
-        ZEntityRef& outEntity,
-        const std::string& logPrefix = "[EntitySpawner]"
-    );
-
-    /**
-     * @brief Spawn an entity from a runtime resource ID hash
-     * @param resourceId The resource ID hash
+     * @brief Spawn an entity from a ZRuntimeResourceID
+     * @param resourceId The resource ID (from ResId<> or similar)
      * @param outEntity Reference to store the spawned entity
      * @param logPrefix Optional prefix for log messages
      * @return true if entity was spawned successfully
      */
     static bool SpawnFromResourceId(
-        unsigned long long resourceId,
+        const ZRuntimeResourceID& resourceId,
         ZEntityRef& outEntity,
         const std::string& logPrefix = "[EntitySpawner]"
     );
@@ -82,18 +58,3 @@ public:
 private:
     EntitySpawner() = delete;  // Static-only class
 };
-
-// Template implementation
-#include <Logging.h>
-#include <Globals.h>
-#include <Functions.h>
-#include <Glacier/ZModule.h>
-#include <Glacier/SExternalReferences.h>
-
-template<unsigned long long ResourceId>
-bool EntitySpawner::SpawnFromResourceId(
-    ZEntityRef& outEntity,
-    const std::string& logPrefix
-) {
-    return SpawnFromResourceId(ResourceId, outEntity, logPrefix);
-}

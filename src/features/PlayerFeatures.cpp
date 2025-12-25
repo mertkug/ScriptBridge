@@ -51,11 +51,7 @@ void PlayerFeatures::Shutdown() {
             m_AICrippleEntity.SignalInputPin("SetHeroVisible");
         }
 
-        Functions::ZEntityManager_DeleteEntity->Call(
-            Globals::EntityManager,
-            m_AICrippleEntity,
-            {}
-        );
+        EntitySpawner::DeleteEntity(m_AICrippleEntity);
         m_AICrippleEntity = {};
     }
 
@@ -96,7 +92,8 @@ bool PlayerFeatures::EnsureAICrippleEntity() {
 
     constexpr auto s_AICrippleEntityFactoryId = ResId<"[modules:/zaicrippleentity.class].pc_entitytype">;
     
-    return EntitySpawner::SpawnFromResourceId<s_AICrippleEntityFactoryId>(
+    return EntitySpawner::SpawnFromResourceId(
+        s_AICrippleEntityFactoryId,
         m_AICrippleEntity,
         "[PlayerFeatures]"
     );
