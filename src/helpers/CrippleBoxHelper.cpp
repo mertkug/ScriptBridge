@@ -1,5 +1,6 @@
-// filepath: c:\Users\Mert\source\repos\ScriptBridge\src\features\CrippleBoxHelper.cpp
+// filepath: c:\Users\Mert\source\repos\ScriptBridge\src\helpers\CrippleBoxHelper.cpp
 #include "CrippleBoxHelper.h"
+#include "EntitySpawner.h"
 
 // Math types must be included first
 #include <Glacier/ZMath.h>
@@ -11,7 +12,6 @@
 
 #include <Glacier/ZModule.h>
 #include <Glacier/ZResource.h>
-#include <Glacier/SExternalReferences.h>
 #include <Glacier/ZHM5CrippleBox.h>
 
 // =============================================================================
@@ -59,42 +59,12 @@ bool CrippleBoxHelper::TryDestroyEntity() {
 }
 
 bool CrippleBoxHelper::CreateEntity() {
-    const auto s_Scene = Globals::Hitman5Module->m_pEntitySceneContext->m_pScene;
-
-    if (!s_Scene) {
-        Logger::Debug("[CrippleBoxHelper] Scene not loaded.");
-        return false;
-    }
-
     constexpr auto s_CrippleBoxFactoryId = ResId<"[modules:/zhm5cripplebox.class].pc_entitytype">;
-
-    TResourcePtr<ZTemplateEntityFactory> s_CrippleBoxFactory;
-    Globals::ResourceManager->GetResourcePtr(s_CrippleBoxFactory, s_CrippleBoxFactoryId, 0);
-
-    if (!s_CrippleBoxFactory) {
-        Logger::Debug("[CrippleBoxHelper] Resource is not loaded.");
-        return false;
-    }
-
-    SExternalReferences s_ExternalRefs;
-
-    Functions::ZEntityManager_NewEntity->Call(
-        Globals::EntityManager,
+    
+    return EntitySpawner::SpawnFromResourceId<s_CrippleBoxFactoryId>(
         m_Entity,
-        "",
-        s_CrippleBoxFactory,
-        s_Scene.m_ref,
-        s_ExternalRefs,
-        -1
+        "[CrippleBoxHelper]"
     );
-
-    if (!m_Entity) {
-        Logger::Debug("[CrippleBoxHelper] Failed to spawn entity.");
-        return false;
-    }
-
-    Logger::Debug("[CrippleBoxHelper] CrippleBox entity created successfully.");
-    return true;
 }
 
 // =============================================================================

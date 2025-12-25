@@ -1,5 +1,6 @@
 #include "PlayerFeatures.h"
-#include "CrippleBoxHelper.h"
+#include "../helpers/CrippleBoxHelper.h"
+#include "../helpers/EntitySpawner.h"
 
 // Math types first
 #include <Glacier/ZMath.h>
@@ -13,7 +14,6 @@
 #include <Glacier/ZModule.h>
 #include <Glacier/ZResource.h>
 #include <Glacier/ZOutfit.h>
-#include <Glacier/SExternalReferences.h>
 #include <Glacier/ZContentKitManager.h>
 #include <Glacier/ZSpatialEntity.h>
 
@@ -94,44 +94,12 @@ bool PlayerFeatures::EnsureAICrippleEntity() {
         return true;
     }
 
-    // Get current scene
-    const auto s_Scene = Globals::Hitman5Module->m_pEntitySceneContext->m_pScene;
-    if (!s_Scene) {
-        Logger::Error("[PlayerFeatures] Scene not loaded!");
-        return false;
-    }
-
-    // Load the AICrippleEntity factory
     constexpr auto s_AICrippleEntityFactoryId = ResId<"[modules:/zaicrippleentity.class].pc_entitytype">;
-
-    TResourcePtr<ZTemplateEntityFactory> s_AICrippleEntityFactory;
-    Globals::ResourceManager->GetResourcePtr(s_AICrippleEntityFactory, s_AICrippleEntityFactoryId, 0);
-
-    if (!s_AICrippleEntityFactory) {
-        Logger::Error("[PlayerFeatures] AICrippleEntity resource not loaded!");
-        return false;
-    }
-
-    SExternalReferences s_ExternalRefs;
-
-    // Spawn the entity
-    Functions::ZEntityManager_NewEntity->Call(
-        Globals::EntityManager,
+    
+    return EntitySpawner::SpawnFromResourceId<s_AICrippleEntityFactoryId>(
         m_AICrippleEntity,
-        "",
-        s_AICrippleEntityFactory,
-        s_Scene.m_ref,
-        s_ExternalRefs,
-        -1
+        "[PlayerFeatures]"
     );
-
-    if (!m_AICrippleEntity) {
-        Logger::Error("[PlayerFeatures] Failed to spawn AICrippleEntity!");
-        return false;
-    }
-
-    Logger::Info("[PlayerFeatures] AICrippleEntity created successfully");
-    return true;
 }
 
 ZSpatialEntity* PlayerFeatures::GetSpatialEntity() const {
