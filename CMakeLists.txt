@@ -38,6 +38,8 @@ add_library(ScriptBridge SHARED
     src/helpers/CrippleBoxHelper.h
     src/helpers/EntitySpawner.cpp
     src/helpers/EntitySpawner.h
+    src/helpers/EntityResolver.cpp
+    src/helpers/EntityResolver.h
     # Scripting (Lua bindings & management)
     src/scripting/LuaBinder.cpp
     src/scripting/LuaBinder.h
