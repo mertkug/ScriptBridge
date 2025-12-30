@@ -9,9 +9,19 @@
 
 #include "../features/EntityFeatures.h"
 
-// =============================================================================
-// LUA ENTITY WRAPPER
-// =============================================================================
+// Helper to get Lua type name
+static const char* GetLuaTypeName(const sol::object& obj) {
+    switch (obj.get_type()) {
+        case sol::type::nil: return "nil";
+        case sol::type::boolean: return "boolean";
+        case sol::type::number: return "number";
+        case sol::type::string: return "string";
+        case sol::type::table: return "table";
+        case sol::type::function: return "function";
+        case sol::type::userdata: return "userdata";
+        default: return "unknown";
+    }
+}
 
 struct LuaEntityWrapper {
     ZEntityRef m_Ref;
@@ -23,12 +33,12 @@ struct LuaEntityWrapper {
         return m_Ref.m_pEntity != nullptr && m_Ref.GetEntity() != nullptr;
     }
 
-    std::string GetTypeName() const {
-        if (!IsValid()) return "";
+    std::string GetTypeName(sol::this_state s) const {
+        if (!IsValid()) {
+            luaL_error(s.L, "Entity:GetTypeName() - entity is invalid (destroyed or never existed)");
+        }
 
         const auto entity = m_Ref.GetEntity();
-        if (!entity) return "";
-
         const auto entityType = entity->GetType();
         if (!entityType || !entityType->m_pInterfaces || entityType->m_pInterfaces->size() == 0) {
             return "";
@@ -38,25 +48,25 @@ struct LuaEntityWrapper {
         if (iface.m_pTypeId && iface.m_pTypeId->typeInfo() && iface.m_pTypeId->typeInfo()->m_pTypeName) {
             return iface.m_pTypeId->typeInfo()->m_pTypeName;
         }
-
         return "";
     }
 
-    std::string GetId() const {
-        if (!IsValid()) return "0";
+    std::string GetId(sol::this_state s) const {
+        if (!IsValid()) {
+            luaL_error(s.L, "Entity:GetId() - entity is invalid (destroyed or never existed)");
+        }
 
         const auto entity = m_Ref.GetEntity();
-        if (!entity) return "0";
-
         const auto entityType = entity->GetType();
         if (!entityType) return "0";
 
-        // Return as hex string like Editor mod does
         return std::format("{:016x}", entityType->m_nEntityId);
     }
 
-    std::optional<SVector3> GetPosition() const {
-        if (!IsValid()) return std::nullopt;
+    std::optional<SVector3> GetPosition(sol::this_state s) const {
+        if (!IsValid()) {
+            luaL_error(s.L, "Entity:GetPosition() - entity is invalid (destroyed or never existed)");
+        }
 
         ZSpatialEntity* spatial = m_Ref.QueryInterface<ZSpatialEntity>();
         if (!spatial) return std::nullopt;
@@ -65,8 +75,10 @@ struct LuaEntityWrapper {
         return SVector3{worldMatrix.Trans.x, worldMatrix.Trans.y, worldMatrix.Trans.z};
     }
 
-    bool SetPosition(const SVector3& pos) {
-        if (!IsValid()) return false;
+    bool SetPosition(sol::this_state s, const SVector3& pos) {
+        if (!IsValid()) {
+            luaL_error(s.L, "Entity:SetPosition() - entity is invalid (destroyed or never existed)");
+        }
 
         ZSpatialEntity* spatial = m_Ref.QueryInterface<ZSpatialEntity>();
         if (!spatial) return false;
@@ -80,16 +92,25 @@ struct LuaEntityWrapper {
     }
 
     sol::object GetProperty(sol::this_state s, const std::string& propertyName) {
+        if (!IsValid()) {
+            luaL_error(s.L, "Entity:GetProperty() - entity is invalid (destroyed or never existed)");
+        }
         sol::state_view lua(s);
         return EntityFeatures::Get().GetPropertyValue(lua, m_Ref, propertyName);
     }
 
     bool SetProperty(sol::this_state s, const std::string& propertyName, sol::object value) {
+        if (!IsValid()) {
+            luaL_error(s.L, "Entity:SetProperty() - entity is invalid (destroyed or never existed)");
+        }
         sol::state_view lua(s);
         return EntityFeatures::Get().SetPropertyValue(m_Ref, propertyName, lua, value);
     }
 
     sol::table GetProperties(sol::this_state s) {
+        if (!IsValid()) {
+            luaL_error(s.L, "Entity:GetProperties() - entity is invalid (destroyed or never existed)");
+        }
         sol::state_view lua(s);
         sol::table result = lua.create_table();
 
@@ -101,20 +122,17 @@ struct LuaEntityWrapper {
             propInfo["id"] = properties[i].propertyId;
             result[i + 1] = propInfo;
         }
-
         return result;
     }
 
-    // Get all interfaces this entity implements
     sol::table GetInterfaces(sol::this_state s) {
+        if (!IsValid()) {
+            luaL_error(s.L, "Entity:GetInterfaces() - entity is invalid (destroyed or never existed)");
+        }
         sol::state_view lua(s);
         sol::table result = lua.create_table();
 
-        if (!IsValid()) return result;
-
         const auto entity = m_Ref.GetEntity();
-        if (!entity) return result;
-
         const auto entityType = entity->GetType();
         if (!entityType || !entityType->m_pInterfaces) return result;
 
@@ -124,17 +142,15 @@ struct LuaEntityWrapper {
                 result[i + 1] = std::string(iface.m_pTypeId->typeInfo()->m_pTypeName);
             }
         }
-
         return result;
     }
 
-    // Check if entity has a specific interface
-    bool HasInterface(const std::string& interfaceName) const {
-        if (!IsValid()) return false;
+    bool HasInterface(sol::this_state s, const std::string& interfaceName) const {
+        if (!IsValid()) {
+            luaL_error(s.L, "Entity:HasInterface() - entity is invalid (destroyed or never existed)");
+        }
 
         const auto entity = m_Ref.GetEntity();
-        if (!entity) return false;
-
         const auto entityType = entity->GetType();
         if (!entityType || !entityType->m_pInterfaces) return false;
 
@@ -151,69 +167,61 @@ struct LuaEntityWrapper {
     }
 };
 
-// =============================================================================
-// BIND ENTITY MODULE
-// =============================================================================
-
 void BindEntityModule(sol::table& game_ns) {
     sol::state_view lua = game_ns.lua_state();
     sol::table entity_ns = game_ns.create_named("Entity");
 
-    // Register the Entity usertype
     lua.new_usertype<LuaEntityWrapper>("Entity",
         sol::constructors<>(),
-
-        // Validity check
         "IsValid", &LuaEntityWrapper::IsValid,
-
-        // Entity info
         "GetTypeName", &LuaEntityWrapper::GetTypeName,
         "GetId", &LuaEntityWrapper::GetId,
         "GetInterfaces", &LuaEntityWrapper::GetInterfaces,
         "HasInterface", &LuaEntityWrapper::HasInterface,
-
-        // Spatial (position)
         "GetPosition", &LuaEntityWrapper::GetPosition,
         "SetPosition", &LuaEntityWrapper::SetPosition,
-
-        // Property access
         "GetProperty", &LuaEntityWrapper::GetProperty,
         "SetProperty", &LuaEntityWrapper::SetProperty,
         "GetProperties", &LuaEntityWrapper::GetProperties
     );
 
-    // FindByType - Find all entities of a specific type
-    entity_ns.set_function("FindByType", [](sol::this_state s, const std::string& typeName) -> sol::table {
+    // FindByType with type validation
+    entity_ns.set_function("FindByType", [](sol::this_state s, sol::object arg) -> sol::table {
+        if (!arg.is<std::string>()) {
+            luaL_error(s.L, "Game.Entity.FindByType(typeName): expected string, got %s", GetLuaTypeName(arg));
+        }
+        std::string typeName = arg.as<std::string>();
+        if (typeName.empty()) {
+            luaL_error(s.L, "Game.Entity.FindByType(typeName): typeName cannot be empty");
+        }
+
         sol::state_view lua(s);
         sol::table result = lua.create_table();
-
         auto entities = EntityFeatures::Get().FindEntitiesByType(typeName);
         for (size_t i = 0; i < entities.size(); ++i) {
             result[i + 1] = LuaEntityWrapper(entities[i]);
         }
-
         return result;
     });
 
-    // FindById - Find entity by hex ID
-    entity_ns.set_function("FindById", [](sol::this_state s, const std::string& entityId) -> std::optional<LuaEntityWrapper> {
-        auto entity = EntityFeatures::Get().FindEntityById(entityId);
-        if (!entity.has_value()) {
-            return std::nullopt;
+    // FindById with type validation
+    entity_ns.set_function("FindById", [](sol::this_state s, sol::object arg) -> std::optional<LuaEntityWrapper> {
+        if (!arg.is<std::string>()) {
+            luaL_error(s.L, "Game.Entity.FindById(entityId): expected string, got %s", GetLuaTypeName(arg));
         }
+        std::string entityId = arg.as<std::string>();
+
+        auto entity = EntityFeatures::Get().FindEntityById(entityId);
+        if (!entity.has_value()) return std::nullopt;
         return LuaEntityWrapper(entity.value());
     });
 
-    // GetPlayer - Get the local player entity (fast, uses SDK directly)
     entity_ns.set_function("GetPlayer", [](sol::this_state s) -> std::optional<LuaEntityWrapper> {
         auto player = EntityFeatures::Get().GetPlayer();
-        if (!player.has_value()) {
-            return std::nullopt;
-        }
+        if (!player.has_value()) return std::nullopt;
         return LuaEntityWrapper(player.value());
     });
 
-    // Cache management functions
     entity_ns.set_function("InvalidateCache", []() {
         EntityFeatures::Get().InvalidateCache();
     });
@@ -226,5 +234,5 @@ void BindEntityModule(sol::table& game_ns) {
         return info;
     });
 
-    Logger::Info("[BindEntity] Entity module bound successfully");
+    Logger::Info("[BindEntity] Entity module bound");
 }

@@ -1,21 +1,16 @@
 #include "ScriptManager.h"
+#include "LuaValidator.h"
+#include "ImGuiStackTracker.h"
 #include <Logging.h>
 #include <fstream>
 #include <sstream>
 #include <Glacier/ZActor.h>
-
-// =============================================================================
-// SINGLETON
-// =============================================================================
+#include <imgui.h>
 
 ScriptManager& ScriptManager::Get() {
     static ScriptManager instance;
     return instance;
 }
-
-// =============================================================================
-// LIFECYCLE
-// =============================================================================
 
 void ScriptManager::Initialize(sol::state& lua, const std::filesystem::path& scriptsPath) {
     m_Lua = &lua;
@@ -86,10 +81,6 @@ void ScriptManager::Shutdown() {
     m_Lua = nullptr;
 }
 
-// =============================================================================
-// SCRIPT DISCOVERY
-// =============================================================================
-
 void ScriptManager::RefreshScriptList() {
     // Keep track of currently loaded scripts
     std::unordered_map<std::string, bool> wasLoaded;
@@ -143,10 +134,6 @@ void ScriptManager::ScanDirectory(const std::filesystem::path& dir, bool isAutor
     }
 }
 
-// =============================================================================
-// SCRIPT LOADING
-// =============================================================================
-
 bool ScriptManager::LoadScript(const std::string& scriptName) {
     if (!m_Lua) {
         Logger::Error("[ScriptManager] Lua state not initialized!");
@@ -173,45 +160,93 @@ bool ScriptManager::LoadScript(const std::string& scriptName) {
     std::string code = buffer.str();
     file.close();
 
-    // Create sandboxed environment for this script
-    sol::environment env(*m_Lua, sol::create, m_Lua->globals());
+    // =========================================================================
+    // VALIDATION STEP (Security & Correctness)
+    // =========================================================================
+    if (m_ValidationMode != ValidationMode::Disabled) {
+        auto validationResult = LuaValidator::ValidateScript(*m_Lua, code, script->name);
+        
+        // Log warnings regardless of mode
+        for (const auto& warning : validationResult.warnings) {
+            Logger::Warn("[ScriptManager] Script '{}': {}", scriptName, warning);
+        }
+        
+        // Handle errors based on validation mode
+        if (!validationResult.isValid) {
+            if (m_ValidationMode == ValidationMode::Strict) {
+                script->hasError = true;
+                script->lastError = "Validation failed:\n";
+                for (const auto& error : validationResult.errors) {
+                    script->lastError += "  - " + error + "\n";
+                    Logger::Error("[ScriptManager] Script '{}': {}", scriptName, error);
+                }
+                return false;
+            } else {
+                // WarnOnly mode - log but continue
+                for (const auto& error : validationResult.errors) {
+                    Logger::Warn("[ScriptManager] Script '{}' (warning): {}", scriptName, error);
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // CREATE SANDBOXED ENVIRONMENT
+    // =========================================================================
+    sol::environment env = LuaValidator::CreateSandboxedEnvironment(*m_Lua);
 
     // Add script-specific globals
     env["SCRIPT_NAME"] = script->name;
     env["SCRIPT_PATH"] = script->path.string();
 
-    // Execute the script in the sandboxed environment
+    // Execute script in sandbox
     auto result = m_Lua->safe_script(code, env, sol::script_pass_on_error);
-
     if (!result.valid()) {
         sol::error err = result;
         script->hasError = true;
-        script->lastError = err.what();
-        Logger::Error("[ScriptManager] Error loading '{}': {}", scriptName, err.what());
+        script->lastError = LuaValidator::EnhanceError(err.what());
+        Logger::Error("[ScriptManager] Error loading '{}': {}", scriptName, script->lastError);
         return false;
     }
 
-    // Store environment
-    m_Environments[scriptName] = std::move(env);
+    // Structure validation (check callbacks are correct)
+    if (m_ValidationMode != ValidationMode::Disabled) {
+        auto structResult = LuaValidator::ValidateStructure(env, scriptName);
+        if (!structResult.isValid) {
+            if (m_ValidationMode == ValidationMode::Strict) {
+                script->hasError = true;
+                script->lastError = "Structure validation failed:\n";
+                for (const auto& error : structResult.errors) {
+                    script->lastError += "  - " + error + "\n";
+                    Logger::Error("[ScriptManager] Script '{}': {}", scriptName, error);
+                }
+                return false;
+            } else {
+                for (const auto& error : structResult.errors) {
+                    Logger::Warn("[ScriptManager] Script '{}': {}", scriptName, error);
+                }
+            }
+        }
+    }
 
-    // Update state
+    m_Environments[scriptName] = std::move(env);
     script->isLoaded = true;
     script->hasError = false;
     script->lastError.clear();
     script->lastModified = std::filesystem::last_write_time(script->path);
 
-    // Call OnLoad if exists
+    // Call OnLoad
     auto& scriptEnv = m_Environments[scriptName];
     sol::optional<sol::function> onLoad = scriptEnv["OnLoad"];
     if (onLoad) {
         auto loadResult = onLoad.value()();
         if (!loadResult.valid()) {
             sol::error err = loadResult;
-            Logger::Warn("[ScriptManager] OnLoad error in '{}': {}", scriptName, err.what());
+            Logger::Warn("[ScriptManager] OnLoad error in '{}': {}", scriptName, LuaValidator::EnhanceError(err.what()));
         }
     }
 
-    Logger::Info("[ScriptManager] Loaded script: {}", scriptName);
+    Logger::Info("[ScriptManager] Loaded: {}", scriptName);
     return true;
 }
 
@@ -255,10 +290,6 @@ void ScriptManager::LoadAutorunScripts() {
         }
     }
 }
-
-// =============================================================================
-// HOT RELOAD
-// =============================================================================
 
 void ScriptManager::CheckForChanges() {
     if (!m_HotReloadEnabled) return;
@@ -322,10 +353,6 @@ void ScriptManager::CheckForChanges() {
     }
 }
 
-// =============================================================================
-// UI DRAWING
-// =============================================================================
-
 void ScriptManager::DrawScriptUIs() {
     if (!m_Lua) return;
 
@@ -334,6 +361,9 @@ void ScriptManager::DrawScriptUIs() {
 
         auto it = m_Environments.find(script.name);
         if (it == m_Environments.end()) continue;
+
+        // Reset stack tracker before each script
+        ImGuiStackTracker::Reset();
 
         // Check if script has OnDrawUI function
         sol::optional<sol::function> onDrawUI = it->second["OnDrawUI"];
@@ -345,10 +375,39 @@ void ScriptManager::DrawScriptUIs() {
                 Logger::Warn("[ScriptManager] OnDrawUI error in '{}': {}", script.name, err.what());
             }
         }
+
+        // Check for unbalanced ImGui Begin/End calls
+        if (!ImGuiStackTracker::IsBalanced()) {
+            int windowDepth = ImGuiStackTracker::GetWindowDepth();
+            int childDepth = ImGuiStackTracker::GetChildDepth();
+            int popupDepth = ImGuiStackTracker::GetPopupDepth();
+            int comboDepth = ImGuiStackTracker::GetComboDepth();
+            
+            Logger::Warn("[ScriptManager] Script '{}' has unbalanced ImGui calls! "
+                "Windows: {}, Children: {}, Popups: {}, Combos: {}",
+                script.name, windowDepth, childDepth, popupDepth, comboDepth);
+            
+            // Auto-recovery: close unclosed elements
+            while (ImGuiStackTracker::GetComboDepth() > 0) {
+                ImGui::EndCombo();
+                ImGuiStackTracker::OnEndCombo();
+            }
+            while (ImGuiStackTracker::GetPopupDepth() > 0) {
+                ImGui::EndPopup();
+                ImGuiStackTracker::OnEndPopup();
+            }
+            while (ImGuiStackTracker::GetChildDepth() > 0) {
+                ImGui::EndChild();
+                ImGuiStackTracker::OnEndChild();
+            }
+            while (ImGuiStackTracker::GetWindowDepth() > 0) {
+                ImGui::End();
+                ImGuiStackTracker::OnEnd();
+            }
+        }
     }
 }
 
-// Script UI toggle fonksiyonu
 void ScriptManager::ToggleScriptUI(const std::string& scriptName) {
     ScriptInfo* script = FindScript(scriptName);
     if (script && script->isLoaded) {
@@ -369,18 +428,10 @@ bool ScriptManager::HasScriptUI(const std::string& scriptName) const {
     return false;
 }
 
-// =============================================================================
-// EVENTS
-// =============================================================================
-
 void ScriptManager::OnActorCreated(ZActor* p_Actor) {
     // Forward to all scripts
     CallGlobal("OnActorCreated", p_Actor);
 }
-
-// =============================================================================
-// HELPERS
-// =============================================================================
 
 ScriptManager::ScriptInfo* ScriptManager::FindScript(const std::string& name) {
     for (auto& script : m_Scripts) {

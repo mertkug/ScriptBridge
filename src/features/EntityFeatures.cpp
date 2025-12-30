@@ -15,26 +15,16 @@
 #include <Glacier/ZHitman5.h>
 #include <Glacier/EntityFactory.h>
 
-// ResourceLib_HM3 is optional - provides property name lookup for properties
-// without direct names. Uncomment when available.
-// #include <ResourceLib_HM3.h>
+#include "../helpers/ResourceLibLoader.h"
 
 #include <queue>
 #include <unordered_set>
 #include <chrono>
 
-// =============================================================================
-// SINGLETON
-// =============================================================================
-
 EntityFeatures& EntityFeatures::Get() {
     static EntityFeatures instance;
     return instance;
 }
-
-// =============================================================================
-// CACHE MANAGEMENT
-// =============================================================================
 
 void EntityFeatures::InvalidateCache() {
     std::unique_lock lock(m_CacheMutex);
@@ -163,10 +153,6 @@ void EntityFeatures::RebuildCacheIfNeeded() {
         m_CachedEntities.size(), m_EntitiesByType.size(), duration.count());
 }
 
-// =============================================================================
-// ENTITY FINDING
-// =============================================================================
-
 std::vector<ZEntityRef> EntityFeatures::FindEntitiesByType(const std::string& typeName) {
     RebuildCacheIfNeeded();
 
@@ -174,7 +160,7 @@ std::vector<ZEntityRef> EntityFeatures::FindEntitiesByType(const std::string& ty
 
     auto it = m_EntitiesByType.find(typeName);
     if (it != m_EntitiesByType.end()) {
-        return it->second;  // O(1) lookup!
+        return it->second;
     }
 
     return {};  // Type not found
@@ -196,7 +182,7 @@ std::optional<ZEntityRef> EntityFeatures::FindEntityById(const std::string& enti
 
     auto it = m_EntitiesById.find(targetId);
     if (it != m_EntitiesById.end()) {
-        return it->second;  // O(1) lookup!
+        return it->second;
     }
 
     return std::nullopt;
@@ -210,12 +196,7 @@ std::optional<ZEntityRef> EntityFeatures::GetPlayer() {
     return std::nullopt;
 }
 
-// =============================================================================
-// PROPERTY ACCESS
-// =============================================================================
-
 #ifdef _WIN32
-// SEH-protected pointer validation (no C++ objects with destructors allowed in SEH block)
 static bool IsPtrReadable(const char* ptr) {
     __try {
         volatile char test = *ptr;
@@ -228,21 +209,17 @@ static bool IsPtrReadable(const char* ptr) {
 }
 #endif
 
-// Helper to safely read a C-string with SEH protection
 static std::string SafeReadCString(const char* ptr, const std::string& fallback) {
-    // Basic sanity check - pointer should be in reasonable range
     if (!ptr || reinterpret_cast<uintptr_t>(ptr) < 0x10000) {
         return fallback;
     }
 
 #ifdef _WIN32
-    // Use SEH to validate pointer is readable before creating string
     if (!IsPtrReadable(ptr)) {
         return fallback;
     }
     return std::string(ptr);
 #else
-    // Non-Windows: just try normally
     try {
         return std::string(ptr);
     } catch (...) {
@@ -273,11 +250,14 @@ std::string EntityFeatures::GetPropertyName(ZEntityProperty* property) {
         return SafeReadCString(propertyInfo->m_pName, fallbackName);
     }
 
-    // TODO: When ResourceLib_HM3 is available, fall back to:
-    // const auto nameData = HM3_GetPropertyName(property->m_nPropertyId);
-    // if (nameData.Size > 0) {
-    //     return std::string(nameData.Data, nameData.Size);
-    // }
+    // Try ResourceLib lookup for property name from CRC32 ID
+    auto& resourceLib = ResourceLibLoader::Get();
+    if (resourceLib.IsAvailable()) {
+        std::string name = resourceLib.GetPropertyName(property->m_nPropertyId);
+        if (!name.empty()) {
+            return name;
+        }
+    }
 
     return fallbackName;
 }
@@ -390,10 +370,6 @@ bool EntityFeatures::WritePropertyValue(ZEntityRef entity, ZEntityProperty* prop
     return true;
 }
 
-// =============================================================================
-// TYPE CONVERSION: Game -> Lua
-// =============================================================================
-
 sol::object EntityFeatures::GameValueToLua(sol::state_view lua, const std::string& typeName, void* data) {
     if (!data) {
         return sol::nil;
@@ -479,10 +455,6 @@ sol::object EntityFeatures::GameValueToLua(sol::state_view lua, const std::strin
     Logger::Warn("[EntityFeatures] Unsupported property type for Lua conversion: {}", typeName);
     return sol::nil;
 }
-
-// =============================================================================
-// TYPE CONVERSION: Lua -> Game
-// =============================================================================
 
 bool EntityFeatures::LuaValueToGame(sol::state_view lua, sol::object value, const std::string& typeName, void* data, size_t dataSize) {
     if (!data) {
@@ -630,10 +602,6 @@ bool EntityFeatures::LuaValueToGame(sol::state_view lua, sol::object value, cons
     return false;
 }
 
-// =============================================================================
-// PUBLIC API: GetPropertyValue
-// =============================================================================
-
 sol::object EntityFeatures::GetPropertyValue(sol::state_view lua, ZEntityRef entity, const std::string& propertyName) {
     ZEntityProperty* property = FindPropertyByName(entity, propertyName);
     if (!property) {
@@ -662,10 +630,6 @@ sol::object EntityFeatures::GetPropertyValue(sol::state_view lua, ZEntityRef ent
 
     return result;
 }
-
-// =============================================================================
-// PUBLIC API: SetPropertyValue
-// =============================================================================
 
 bool EntityFeatures::SetPropertyValue(ZEntityRef entity, const std::string& propertyName, sol::state_view lua, sol::object value) {
     ZEntityProperty* property = FindPropertyByName(entity, propertyName);

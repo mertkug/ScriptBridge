@@ -15,47 +15,59 @@
 #include "../features/ActorFeatures.h"
 #include "../helpers/OutfitHelper.h"
 
+static const char* GetActorLuaTypeName(const sol::object& obj) {
+    switch (obj.get_type()) {
+        case sol::type::nil: return "nil";
+        case sol::type::boolean: return "boolean";
+        case sol::type::number: return "number";
+        case sol::type::string: return "string";
+        case sol::type::table: return "table";
+        case sol::type::function: return "function";
+        case sol::type::userdata: return "userdata";
+        default: return "unknown";
+    }
+}
+
 struct LuaActorWrapper {
     ZEntityRef m_EntityRef;
     std::string m_Name;
 
     LuaActorWrapper() = default;
-    LuaActorWrapper(ZEntityRef ref, const std::string& name) 
-        : m_EntityRef(ref), m_Name(name) {}
+    LuaActorWrapper(ZEntityRef ref, const std::string& name) : m_EntityRef(ref), m_Name(name) {}
 
-    bool IsValid() const {
-        return m_EntityRef.m_pEntity != nullptr;
-    }
+    bool IsValid() const { return m_EntityRef.m_pEntity != nullptr; }
+    std::string GetName() const { return m_Name; }
 
-    std::string GetName() const {
-        return m_Name;
-    }
-
-    SVector3 GetPosition() const {
-        if (!IsValid()) return SVector3{0, 0, 0};
+    SVector3 GetPosition(sol::this_state s) const {
+        if (!IsValid()) {
+            luaL_error(s.L, "Actor:GetPosition() - actor is invalid (destroyed or never spawned)");
+        }
         ZSpatialEntity* spatial = m_EntityRef.QueryInterface<ZSpatialEntity>();
         if (!spatial) return SVector3{0, 0, 0};
-        SMatrix worldMatrix = spatial->GetWorldMatrix();
-        return SVector3{worldMatrix.Trans.x, worldMatrix.Trans.y, worldMatrix.Trans.z};
+        SMatrix m = spatial->GetWorldMatrix();
+        return SVector3{m.Trans.x, m.Trans.y, m.Trans.z};
     }
 
-    bool SetPosition(const SVector3& pos) const {
-        if (!IsValid()) return false;
+    bool SetPosition(sol::this_state s, const SVector3& pos) {
+        if (!IsValid()) {
+            luaL_error(s.L, "Actor:SetPosition() - actor is invalid (destroyed or never spawned)");
+        }
         ZSpatialEntity* spatial = m_EntityRef.QueryInterface<ZSpatialEntity>();
         if (!spatial) return false;
-        SMatrix worldMatrix = spatial->GetWorldMatrix();
-        worldMatrix.Trans.x = pos.x;
-        worldMatrix.Trans.y = pos.y;
-        worldMatrix.Trans.z = pos.z;
-        spatial->SetWorldMatrix(worldMatrix);
+        SMatrix m = spatial->GetWorldMatrix();
+        m.Trans.x = pos.x;
+        m.Trans.y = pos.y;
+        m.Trans.z = pos.z;
+        spatial->SetWorldMatrix(m);
         return true;
     }
 
-    void Kill() {
-        if (IsValid()) {
-            ActorFeatures::Get().KillActor(m_EntityRef);
-            m_EntityRef = {};
+    void Kill(sol::this_state s) {
+        if (!IsValid()) {
+            luaL_error(s.L, "Actor:Kill() - actor is invalid (already dead or never spawned)");
         }
+        ActorFeatures::Get().KillActor(m_EntityRef);
+        m_EntityRef = {};
     }
 };
 
@@ -120,57 +132,62 @@ void BindActorsModule(sol::table& game_ns) {
         return static_cast<int32_t>(Hash::Crc32(str.c_str(), str.size()));
     });
 
-    // Spawn functions
-    actors_ns.set_function("Spawn", [](
-        const std::string& name,
-        const std::string& outfitName
-    ) -> std::optional<LuaActorWrapper> {
+    // Spawn with type validation
+    actors_ns.set_function("Spawn", [](sol::this_state s, sol::object nameArg, sol::object outfitArg) -> std::optional<LuaActorWrapper> {
+        if (!nameArg.is<std::string>()) {
+            luaL_error(s.L, "Game.Actors.Spawn(name, outfitName): 'name' expected string, got %s", GetActorLuaTypeName(nameArg));
+        }
+        if (!outfitArg.is<std::string>()) {
+            luaL_error(s.L, "Game.Actors.Spawn(name, outfitName): 'outfitName' expected string, got %s", GetActorLuaTypeName(outfitArg));
+        }
+
+        std::string name = nameArg.as<std::string>();
+        std::string outfitName = outfitArg.as<std::string>();
+
         ZRepositoryID repoId("");
         TEntityRef<ZGlobalOutfitKit> outfitKit;
-
         if (!OutfitHelper::FindByName(outfitName, repoId, outfitKit)) {
-            Logger::Error("[BindActors] Spawn failed: outfit '{}' not found", outfitName);
-            return std::nullopt;
+            luaL_error(s.L, "Game.Actors.Spawn: outfit '%s' not found. Use Game.Actors.GetAvailableOutfits()", outfitName.c_str());
         }
 
         ZEntityRef entity = ActorFeatures::Get().SpawnActor(name, repoId, outfitKit, 0, "Actor", 0);
-        if (!entity.m_pEntity) {
-            Logger::Error("[BindActors] Spawn failed: entity creation failed");
-            return std::nullopt;
-        }
+        if (!entity.m_pEntity) return std::nullopt;
 
-        Logger::Info("[BindActors] Spawned actor '{}' with outfit '{}'", name, outfitName);
+        Logger::Info("[BindActors] Spawned '{}'", name);
         return LuaActorWrapper(entity, name);
     });
 
-    actors_ns.set_function("SpawnAt", [](
-        const std::string& name,
-        const std::string& outfitName,
-        const SVector3& position
-    ) -> std::optional<LuaActorWrapper> {
+    actors_ns.set_function("SpawnAt", [](sol::this_state s, sol::object nameArg, sol::object outfitArg, sol::object posArg) -> std::optional<LuaActorWrapper> {
+        if (!nameArg.is<std::string>()) {
+            luaL_error(s.L, "Game.Actors.SpawnAt(name, outfit, pos): 'name' expected string, got %s", GetActorLuaTypeName(nameArg));
+        }
+        if (!outfitArg.is<std::string>()) {
+            luaL_error(s.L, "Game.Actors.SpawnAt(name, outfit, pos): 'outfit' expected string, got %s", GetActorLuaTypeName(outfitArg));
+        }
+        if (!posArg.is<SVector3>()) {
+            luaL_error(s.L, "Game.Actors.SpawnAt(name, outfit, pos): 'pos' expected Vector3, got %s", GetActorLuaTypeName(posArg));
+        }
+
+        std::string name = nameArg.as<std::string>();
+        std::string outfitName = outfitArg.as<std::string>();
+        SVector3 position = posArg.as<SVector3>();
+
         ZRepositoryID repoId("");
         TEntityRef<ZGlobalOutfitKit> outfitKit;
-
         if (!OutfitHelper::FindByName(outfitName, repoId, outfitKit)) {
-            Logger::Error("[BindActors] SpawnAt failed: outfit '{}' not found", outfitName);
-            return std::nullopt;
+            luaL_error(s.L, "Game.Actors.SpawnAt: outfit '%s' not found", outfitName.c_str());
         }
 
         SMatrix worldMatrix;
-        worldMatrix.Trans.x = position.x;
-        worldMatrix.Trans.y = position.y;
-        worldMatrix.Trans.z = position.z;
+        worldMatrix.Trans = {position.x, position.y, position.z, 1.0f};
         worldMatrix.XAxis = {1, 0, 0, 0};
         worldMatrix.YAxis = {0, 1, 0, 0};
         worldMatrix.ZAxis = {0, 0, 1, 0};
 
         ZEntityRef entity = ActorFeatures::Get().SpawnActorAt(name, repoId, outfitKit, 0, "Actor", 0, worldMatrix);
-        if (!entity.m_pEntity) {
-            Logger::Error("[BindActors] SpawnAt failed: entity creation failed");
-            return std::nullopt;
-        }
+        if (!entity.m_pEntity) return std::nullopt;
 
-        Logger::Info("[BindActors] Spawned actor '{}' at ({}, {}, {})", name, position.x, position.y, position.z);
+        Logger::Info("[BindActors] Spawned '{}' at ({:.1f}, {:.1f}, {:.1f})", name, position.x, position.y, position.z);
         return LuaActorWrapper(entity, name);
     });
 
@@ -291,36 +308,41 @@ void BindActorsModule(sol::table& game_ns) {
         }
     );
 
-    // Kill actors in radius with optional damage event and death behavior
-    actors_ns.set_function("KillInRadius", [](const SVector3& center, float radius,
-        sol::optional<EDamageEvent> damageEvent,
-        sol::optional<EDeathBehavior> deathBehavior) -> int {
-        
-        EDamageEvent dmgEvent = damageEvent.value_or(EDamageEvent::eDE_UNDEFINED);
-        EDeathBehavior deathBhv = deathBehavior.value_or(EDeathBehavior::eDB_IMPACT_ANIM);
-        
-        int count = ActorFeatures::Get().KillActorsInRadius(center, radius, dmgEvent, deathBhv);
-        Logger::Info("[BindActors] Killed {} actors in radius {} of ({}, {}, {})",
-            count, radius, center.x, center.y, center.z);
+    // KillInRadius with type validation
+    actors_ns.set_function("KillInRadius", [](sol::this_state s, sol::object centerArg, sol::object radiusArg,
+        sol::optional<EDamageEvent> damageEvent, sol::optional<EDeathBehavior> deathBehavior) -> int {
+
+        if (!centerArg.is<SVector3>()) {
+            luaL_error(s.L, "Game.Actors.KillInRadius(center, radius): 'center' expected Vector3, got %s", GetActorLuaTypeName(centerArg));
+        }
+        if (!radiusArg.is<float>() && !radiusArg.is<int>() && !radiusArg.is<double>()) {
+            luaL_error(s.L, "Game.Actors.KillInRadius(center, radius): 'radius' expected number, got %s", GetActorLuaTypeName(radiusArg));
+        }
+
+        SVector3 center = centerArg.as<SVector3>();
+        float radius = radiusArg.as<float>();
+        if (radius <= 0) luaL_error(s.L, "Game.Actors.KillInRadius: radius must be positive");
+
+        int count = ActorFeatures::Get().KillActorsInRadius(center, radius,
+            damageEvent.value_or(EDamageEvent::eDE_UNDEFINED),
+            deathBehavior.value_or(EDeathBehavior::eDB_IMPACT_ANIM));
         return count;
     });
 
-    // Kill closest actor with optional parameters
-    actors_ns.set_function("KillClosest", [](const SVector3& position,
-        sol::optional<float> maxDistance,
-        sol::optional<EDamageEvent> damageEvent,
+    // KillClosest with type validation
+    actors_ns.set_function("KillClosest", [](sol::this_state s, sol::object posArg,
+        sol::optional<float> maxDistance, sol::optional<EDamageEvent> damageEvent,
         sol::optional<EDeathBehavior> deathBehavior) -> bool {
-        
-        float distance = maxDistance.value_or(10.0f);
-        EDamageEvent dmgEvent = damageEvent.value_or(EDamageEvent::eDE_UNDEFINED);
-        EDeathBehavior deathBhv = deathBehavior.value_or(EDeathBehavior::eDB_IMPACT_ANIM);
-        
-        bool killed = ActorFeatures::Get().KillClosestActor(position, distance, dmgEvent, deathBhv);
-        if (killed) {
-            Logger::Info("[BindActors] Killed closest actor to ({}, {}, {})",
-                position.x, position.y, position.z);
+
+        if (!posArg.is<SVector3>()) {
+            luaL_error(s.L, "Game.Actors.KillClosest(position): 'position' expected Vector3, got %s", GetActorLuaTypeName(posArg));
         }
-        return killed;
+
+        SVector3 position = posArg.as<SVector3>();
+        return ActorFeatures::Get().KillClosestActor(position,
+            maxDistance.value_or(10.0f),
+            damageEvent.value_or(EDamageEvent::eDE_UNDEFINED),
+            deathBehavior.value_or(EDeathBehavior::eDB_IMPACT_ANIM));
     });
 
     actors_ns.set_function("DisableClosest", [](const SVector3& position,
