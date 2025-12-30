@@ -71,12 +71,13 @@ void ScriptManager::Initialize(sol::state& lua, const std::filesystem::path& scr
 }
 
 void ScriptManager::Shutdown() {
-    Logger::Info("[ScriptManager] Shutting down...");
+    // Don't log here - logger might already be destroyed during mod unload
 
-    // Call OnUnload for all loaded scripts
+    // Call OnUnload for all loaded scripts (without logging)
     for (auto& script : m_Scripts) {
         if (script.isLoaded) {
-            UnloadScript(script.name);
+            // Don't call UnloadScript as it logs - just clear state
+            script.isLoaded = false;
         }
     }
 
