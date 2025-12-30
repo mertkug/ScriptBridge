@@ -36,6 +36,7 @@ void LuaValidator::InitializeAllowedGlobals() {
         // ScriptBridge APIs
         "Game",         // Game.Player, Game.Camera, Game.Actors, Game.Entity
         "ImGui",        // UI framework
+        "Timer",        // Timer system
         "Vector3",      // Math type
         "Actor",        // Actor usertype
         "Entity",       // Entity usertype

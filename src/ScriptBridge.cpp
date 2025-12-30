@@ -4,6 +4,7 @@
 
 #include "scripting/LuaBinder.h"
 #include "scripting/ScriptManager.h"
+#include "scripting/TimerSystem.h"
 #include "features/PlayerFeatures.h"
 #include "features/EntityFeatures.h"
 
@@ -151,6 +152,9 @@ void ScriptBridge::OnEngineInitialized() {
     m_Lua->open_libraries(sol::lib::base, sol::lib::math, sol::lib::string, sol::lib::package, sol::lib::table, sol::lib::io);
     LuaBinder::BindAll(*m_Lua);
 
+    // Initialize Timer System
+    TimerSystem::Get().Initialize(*m_Lua);
+
     // Initialize Script Manager (loads .lua files from scripts folder)
     ScriptManager::Get().Initialize(*m_Lua);
 
@@ -192,19 +196,24 @@ void ScriptBridge::OnFrameUpdate(const SGameUpdateEvent &p_UpdateEvent) {
     // Command queue pattern: check shutdown flag at TOP before any Lua runs
     if (m_PendingShutdown.load()) {
         // Cleanup Lua state here - we're outside Lua execution context
+        TimerSystem::Get().Shutdown();
         ScriptManager::Get().Shutdown();
         m_LuaGetCameraData = sol::protected_function();
         m_LuaSetCameraFov = sol::protected_function();
         m_Lua.reset();  // Safe to destroy now
-        
+
         // Signal destructor that cleanup is complete
         m_ShutdownComplete.store(true);
         return;  // Don't do anything else
     }
-    
+
+    // Update timer system
+    float deltaTime = p_UpdateEvent.m_RealTimeDelta.ToSeconds();
+    TimerSystem::Get().Update(deltaTime);
+
     // Normal operation: Check for script file changes (hot-reload)
     static float checkTimer = 0.0f;
-    checkTimer += p_UpdateEvent.m_RealTimeDelta.ToSeconds();
+    checkTimer += deltaTime;
 
     if (checkTimer >= 1.0f) { // Check every second
         checkTimer = 0.0f;

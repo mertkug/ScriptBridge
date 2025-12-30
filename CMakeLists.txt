@@ -60,8 +60,6 @@ add_library(ScriptBridge SHARED
     src/scripting/BindActors.cpp
     src/scripting/BindEntity.cpp
     src/scripting/BindImGui.cpp
-        src/include/ResourceLib.h
-        src/include/ResourceLib_HM3.h
 )
 
 # Sol2 requires these defines for LuaJIT

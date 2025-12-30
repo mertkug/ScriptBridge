@@ -1,6 +1,7 @@
 #include "ScriptManager.h"
 #include "LuaValidator.h"
 #include "ImGuiStackTracker.h"
+#include "TimerSystem.h"
 #include <Logging.h>
 #include <fstream>
 #include <sstream>
@@ -255,6 +256,9 @@ bool ScriptManager::UnloadScript(const std::string& scriptName) {
     if (!script || !script->isLoaded) {
         return false;
     }
+
+    // Cancel all timers for this script
+    TimerSystem::Get().CancelAllForScript(scriptName);
 
     // Call OnUnload if exists
     auto it = m_Environments.find(scriptName);
