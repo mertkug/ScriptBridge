@@ -11,6 +11,10 @@
 #include <Glacier/ZActor.h>
 #include <Glacier/ZEntity.h>
 #include <sol/sol.hpp>
+#include <memory>
+#include <atomic>
+#include <thread>
+#include <chrono>
 
 class ScriptBridge : public IPluginInterface {
 public:
@@ -31,14 +35,20 @@ private:
     DECLARE_PLUGIN_DETOUR(ScriptBridge, void, ZSecuritySystemCamera_FrameUpdate, ZSecuritySystemCamera*, const SGameUpdateEvent* const);
 
     bool m_ShowMessage = false;
+    
+    // Shutdown coordination flags
+    std::atomic<bool> m_PendingShutdown{false};    // Set by destructor
+    std::atomic<bool> m_ShutdownComplete{false};   // Set by OnFrameUpdate when done
 
     // Camera FOV Control
     float m_TargetFov = 0.785398f; // 45 degrees in radians
 
+    // IMPORTANT: m_Lua as unique_ptr allows deferred destruction
+    // This enables reset() to be called outside Lua callback context
+    std::unique_ptr<sol::state> m_Lua;
+    
     sol::protected_function m_LuaGetCameraData;
     sol::protected_function m_LuaSetCameraFov;
-
-    sol::state m_Lua;  // Persistent LuaJIT state
 };
 
 DECLARE_ZHM_PLUGIN(ScriptBridge)

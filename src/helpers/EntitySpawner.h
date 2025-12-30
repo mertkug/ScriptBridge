@@ -37,7 +37,7 @@ public:
      * @param logPrefix Optional prefix for log messages
      * @return true if entity was spawned successfully
      */
-    static bool SpawnFromResourceId(
+    static ZEntityRef SpawnFromResourceId(
         const ZRuntimeResourceID& resourceId,
         ZEntityRef& outEntity,
         const std::string& logPrefix = "[EntitySpawner]"

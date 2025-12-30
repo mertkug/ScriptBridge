@@ -4,7 +4,9 @@
 
 #include "scripting/LuaBinder.h"
 #include "scripting/ScriptManager.h"
+#include "scripting/TimerSystem.h"
 #include "features/PlayerFeatures.h"
+#include "features/EntityFeatures.h"
 
 #include <Logging.h>
 #include <IconsMaterialDesign.h>
@@ -19,119 +21,123 @@
 // UI IMPLEMENTATION
 // -------------------------------------------------------------------------
 void ScriptBridge::OnDrawUI(bool p_HasFocus) {
+    // Don't draw if shutting down or menu not focused/visible
+    if (m_PendingShutdown || !p_HasFocus || !m_ShowMessage) {
+        return;
+    }
     // First, let loaded scripts draw their UIs
     ScriptManager::Get().DrawScriptUIs();
 
+    const auto s_menuOpened = ImGui::Begin("ScriptBridge", &m_ShowMessage);
+
     // Then draw the main ScriptBridge window
-    if (m_ShowMessage) {
+    if (s_menuOpened) {
         ImGui::SetNextWindowSize(ImVec2(400, 500), ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("ScriptBridge Mod", &m_ShowMessage)) {
-            if (ImGui::CollapsingHeader("Lua Scripts", ImGuiTreeNodeFlags_DefaultOpen)) {
-                auto& scriptMgr = ScriptManager::Get();
-                const auto& scripts = scriptMgr.GetScripts();
+        if (ImGui::CollapsingHeader("Lua Scripts", ImGuiTreeNodeFlags_DefaultOpen)) {
+            auto& scriptMgr = ScriptManager::Get();
+            const auto& scripts = scriptMgr.GetScripts();
 
-                // Hot reload toggle
-                bool hotReload = scriptMgr.IsHotReloadEnabled();
-                if (ImGui::Checkbox("Hot Reload", &hotReload)) {
-                    scriptMgr.SetHotReloadEnabled(hotReload);
-                }
+            // Hot reload toggle
+            bool hotReload = scriptMgr.IsHotReloadEnabled();
+            if (ImGui::Checkbox("Hot Reload", &hotReload)) {
+                scriptMgr.SetHotReloadEnabled(hotReload);
+            }
 
-                ImGui::SameLine();
-                if (ImGui::Button("Refresh")) {
-                    scriptMgr.RefreshScriptList();
-                }
+            ImGui::SameLine();
+            if (ImGui::Button("Refresh")) {
+                scriptMgr.RefreshScriptList();
+            }
 
-                ImGui::SameLine();
-                if (ImGui::Button("Open Folder")) {
-                    // Create folder if it doesn't exist, then open in explorer
-                    auto path = scriptMgr.GetScriptsPath();
-                    try {
-                        if (!std::filesystem::exists(path)) {
-                            std::filesystem::create_directories(path);
-                            std::filesystem::create_directories(path / "autorun");
-                        }
-                    } catch (...) {}
-                    ShellExecuteA(nullptr, "open", path.string().c_str(), NULL, NULL, SW_SHOWDEFAULT);
-                }
-
-                ImGui::Separator();
-                ImGui::Text("Scripts Path: %s", scriptMgr.GetScriptsPath().string().c_str());
-                ImGui::Text("Scripts Found: %d", static_cast<int>(scripts.size()));
-                ImGui::Separator();
-
-                if (scripts.empty()) {
-                    ImGui::TextColored(ImVec4(1, 1, 0, 1), "No scripts found.");
-                    ImGui::TextWrapped("Place .lua files in the scripts folder.");
-                    ImGui::TextWrapped("Scripts in 'autorun/' subfolder will load automatically.");
-                } else {
-                    // List scripts
-                    for (const auto& script : scripts) {
-                        ImGui::PushID(script.name.c_str());
-
-                        // Status icon
-                        if (script.hasError) {
-                            ImGui::TextColored(ImVec4(1, 0, 0, 1), ICON_MD_ERROR);
-                        } else if (script.isLoaded) {
-                            ImGui::TextColored(ImVec4(0, 1, 0, 1), ICON_MD_CHECK_CIRCLE);
-                        } else {
-                            ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1), ICON_MD_CIRCLE);
-                        }
-
-                        ImGui::SameLine();
-
-                        // Script name (with autorun badge)
-                        if (script.isAutorun) {
-                            ImGui::Text("%s [autorun]", script.name.c_str());
-                        } else {
-                            ImGui::Text("%s", script.name.c_str());
-                        }
-
-                        ImGui::SameLine(ImGui::GetWindowWidth() - 200);
-
-                        // UI Toggle button (only if script has OnDrawUI)
-                        if (script.isLoaded && scriptMgr.HasScriptUI(script.name)) {
-                            if (script.showUI) {
-                                if (ImGui::SmallButton(ICON_MD_VISIBILITY)) {
-                                    scriptMgr.ToggleScriptUI(script.name);
-                                }
-                            } else {
-                                if (ImGui::SmallButton(ICON_MD_VISIBILITY_OFF)) {
-                                    scriptMgr.ToggleScriptUI(script.name);
-                                }
-                            }
-                            if (ImGui::IsItemHovered()) {
-                                ImGui::SetTooltip(script.showUI ? "Hide UI" : "Show UI");
-                            }
-                            ImGui::SameLine();
-                        }
-
-                        // Load/Unload button
-                        if (script.isLoaded) {
-                            if (ImGui::SmallButton("Unload")) {
-                                scriptMgr.UnloadScript(script.name);
-                            }
-                            ImGui::SameLine();
-                            if (ImGui::SmallButton("Reload")) {
-                                scriptMgr.ReloadScript(script.name);
-                            }
-                        } else {
-                            if (ImGui::SmallButton("Load")) {
-                                scriptMgr.LoadScript(script.name);
-                            }
-                        }
-
-                        // Show error if any
-                        if (script.hasError && !script.lastError.empty()) {
-                            ImGui::TextColored(ImVec4(1, 0.3f, 0.3f, 1), "  Error: %s", script.lastError.c_str());
-                        }
-
-                        ImGui::PopID();
+            ImGui::SameLine();
+            if (ImGui::Button("Open Folder")) {
+                // Create folder if it doesn't exist, then open in explorer
+                auto path = scriptMgr.GetScriptsPath();
+                try {
+                    if (!std::filesystem::exists(path)) {
+                        std::filesystem::create_directories(path);
+                        std::filesystem::create_directories(path / "autorun");
                     }
+                } catch (...) {}
+                ShellExecuteA(nullptr, "open", path.string().c_str(), NULL, NULL, SW_SHOWDEFAULT);
+            }
+
+            ImGui::Separator();
+            ImGui::Text("Scripts Path: %s", scriptMgr.GetScriptsPath().string().c_str());
+            ImGui::Text("Scripts Found: %d", static_cast<int>(scripts.size()));
+            ImGui::Separator();
+
+            if (scripts.empty()) {
+                ImGui::TextColored(ImVec4(1, 1, 0, 1), "No scripts found.");
+                ImGui::TextWrapped("Place .lua files in the scripts folder.");
+                ImGui::TextWrapped("Scripts in 'autorun/' subfolder will load automatically.");
+            } else {
+                // List scripts
+                for (const auto& script : scripts) {
+                    ImGui::PushID(script.name.c_str());
+
+                    // Status icon
+                    if (script.hasError) {
+                        ImGui::TextColored(ImVec4(1, 0, 0, 1), ICON_MD_ERROR);
+                    } else if (script.isLoaded) {
+                        ImGui::TextColored(ImVec4(0, 1, 0, 1), ICON_MD_CHECK_CIRCLE);
+                    } else {
+                        ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1), ICON_MD_CIRCLE);
+                    }
+
+                    ImGui::SameLine();
+
+                    // Script name (with autorun badge)
+                    if (script.isAutorun) {
+                        ImGui::Text("%s [autorun]", script.name.c_str());
+                    } else {
+                        ImGui::Text("%s", script.name.c_str());
+                    }
+
+                    ImGui::SameLine(ImGui::GetWindowWidth() - 200);
+
+                    // UI Toggle button (only if script has OnDrawUI)
+                    if (script.isLoaded && scriptMgr.HasScriptUI(script.name)) {
+                        if (script.showUI) {
+                            if (ImGui::SmallButton(ICON_MD_VISIBILITY)) {
+                                scriptMgr.ToggleScriptUI(script.name);
+                            }
+                        } else {
+                            if (ImGui::SmallButton(ICON_MD_VISIBILITY_OFF)) {
+                                scriptMgr.ToggleScriptUI(script.name);
+                            }
+                        }
+                        if (ImGui::IsItemHovered()) {
+                            ImGui::SetTooltip(script.showUI ? "Hide UI" : "Show UI");
+                        }
+                        ImGui::SameLine();
+                    }
+
+                    // Load/Unload button
+                    if (script.isLoaded) {
+                        if (ImGui::SmallButton("Unload")) {
+                            scriptMgr.UnloadScript(script.name);
+                        }
+                        ImGui::SameLine();
+                        if (ImGui::SmallButton("Reload")) {
+                            scriptMgr.ReloadScript(script.name);
+                        }
+                    } else {
+                        if (ImGui::SmallButton("Load")) {
+                            scriptMgr.LoadScript(script.name);
+                        }
+                    }
+
+                    // Show error if any
+                    if (script.hasError && !script.lastError.empty()) {
+                        ImGui::TextColored(ImVec4(1, 0.3f, 0.3f, 1), "  Error: %s", script.lastError.c_str());
+                    }
+
+                    ImGui::PopID();
                 }
             }
         }
-        ImGui::End();
     }
+    ImGui::End();
 }
 // -------------------------------------------------------------------------
 // BOILERPLATE
@@ -139,13 +145,18 @@ void ScriptBridge::OnDrawUI(bool p_HasFocus) {
 void ScriptBridge::OnEngineInitialized() {
     Logger::Info("ScriptBridge initialized...");
 
+    // Create Lua state as unique_ptr (for deferred destruction support)
+    m_Lua = std::make_unique<sol::state>();
+    
     // Initialize Lua
-    m_Lua.open_libraries(sol::lib::base, sol::lib::math, sol::lib::string, sol::lib::package, sol::lib::table, sol::lib::io);
-    LuaBinder::BindAll(m_Lua);
+    m_Lua->open_libraries(sol::lib::base, sol::lib::math, sol::lib::string, sol::lib::package, sol::lib::table, sol::lib::io);
+    LuaBinder::BindAll(*m_Lua);
+
+    // Initialize Timer System
+    TimerSystem::Get().Initialize(*m_Lua);
 
     // Initialize Script Manager (loads .lua files from scripts folder)
-    ScriptManager::Get().Initialize(m_Lua);
-
+    ScriptManager::Get().Initialize(*m_Lua);
 
     // Register frame update for hot-reload checking
     const ZMemberDelegate<ScriptBridge, void(const SGameUpdateEvent&)> s_Delegate(this, &ScriptBridge::OnFrameUpdate);
@@ -159,9 +170,18 @@ void ScriptBridge::OnEngineInitialized() {
 }
 
 ScriptBridge::~ScriptBridge() {
-    // Shutdown Script Manager
-    ScriptManager::Get().Shutdown();
-
+    // Command queue pattern: set flag and wait for OnFrameUpdate to process it
+    // This ensures Lua state is destroyed outside of Lua callback context
+    m_PendingShutdown.store(true);
+    
+    // Spinwait for OnFrameUpdate to complete cleanup (with timeout)
+    // This gives OnFrameUpdate a chance to run and clean up properly
+    int waitCount = 0;
+    while (!m_ShutdownComplete.load() && waitCount < 100) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        waitCount++;
+    }
+    
     const ZMemberDelegate<ScriptBridge, void(const SGameUpdateEvent&)> s_Delegate(this, &ScriptBridge::OnFrameUpdate);
     Globals::GameLoopManager->UnregisterFrameUpdate(s_Delegate, 1, EUpdateMode::eUpdatePlayMode);
 }
@@ -173,9 +193,27 @@ void ScriptBridge::OnDrawMenu() {
 }
 
 void ScriptBridge::OnFrameUpdate(const SGameUpdateEvent &p_UpdateEvent) {
-    // Check for script file changes (hot-reload)
+    // Command queue pattern: check shutdown flag at TOP before any Lua runs
+    if (m_PendingShutdown.load()) {
+        // Cleanup Lua state here - we're outside Lua execution context
+        TimerSystem::Get().Shutdown();
+        ScriptManager::Get().Shutdown();
+        m_LuaGetCameraData = sol::protected_function();
+        m_LuaSetCameraFov = sol::protected_function();
+        m_Lua.reset();  // Safe to destroy now
+
+        // Signal destructor that cleanup is complete
+        m_ShutdownComplete.store(true);
+        return;  // Don't do anything else
+    }
+
+    // Update timer system
+    float deltaTime = p_UpdateEvent.m_RealTimeDelta.ToSeconds();
+    TimerSystem::Get().Update(deltaTime);
+
+    // Normal operation: Check for script file changes (hot-reload)
     static float checkTimer = 0.0f;
-    checkTimer += p_UpdateEvent.m_RealTimeDelta.ToSeconds();
+    checkTimer += deltaTime;
 
     if (checkTimer >= 1.0f) { // Check every second
         checkTimer = 0.0f;
@@ -190,6 +228,9 @@ void ScriptBridge::OnFrameUpdate(const SGameUpdateEvent &p_UpdateEvent) {
 DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnLoadScene, ZEntitySceneContext* th, SSceneInitParameters& p_Params) {
     Logger::Debug("[ScriptBridge] Loading scene: {}", p_Params.m_SceneResource.c_str());
 
+    // Invalidate entity cache on new scene
+    EntityFeatures::Get().InvalidateCache();
+
     // Initialize PlayerFeatures when scene loads
     PlayerFeatures::Get().Initialize();
 
@@ -202,6 +243,9 @@ DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnLoadScene, ZEntitySceneContext* th, S
 DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnClearScene, ZEntitySceneContext* th, bool p_FullyUnloadScene) {
     Logger::Debug("[ScriptBridge] Clearing scene");
 
+    // Invalidate entity cache when scene is cleared
+    EntityFeatures::Get().InvalidateCache();
+
     // Cleanup PlayerFeatures when scene is cleared
     PlayerFeatures::Get().Shutdown();
 
@@ -209,6 +253,7 @@ DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnClearScene, ZEntitySceneContext* th, 
 }
 
 DEFINE_PLUGIN_DETOUR(ScriptBridge, void, OnActorCreated, ZActor* p_Actor, ZComponentCreateInfo* p_CreateInfo) {
+    // Notify script manager for Lua callbacks
     ScriptManager::Get().OnActorCreated(p_Actor);
     return HookResult<void>(HookAction::Continue());
 }

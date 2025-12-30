@@ -33,6 +33,10 @@ add_library(ScriptBridge SHARED
     # Features (High-level APIs)
     src/features/PlayerFeatures.cpp
     src/features/PlayerFeatures.h
+    src/features/ActorFeatures.cpp
+    src/features/ActorFeatures.h
+    src/features/EntityFeatures.cpp
+    src/features/EntityFeatures.h
 
     src/helpers/CrippleBoxHelper.cpp
     src/helpers/CrippleBoxHelper.h
@@ -40,14 +44,25 @@ add_library(ScriptBridge SHARED
     src/helpers/EntitySpawner.h
     src/helpers/EntityResolver.cpp
     src/helpers/EntityResolver.h
+    src/helpers/OutfitHelper.cpp
+    src/helpers/OutfitHelper.h
+    src/helpers/ResourceLibLoader.h
+    src/helpers/SafeMemory.h
+
     # Scripting (Lua bindings & management)
     src/scripting/LuaBinder.cpp
     src/scripting/LuaBinder.h
+    src/scripting/LuaValidator.cpp
+    src/scripting/LuaValidator.h
+    src/scripting/ImGuiStackTracker.h
     src/scripting/ScriptManager.cpp
     src/scripting/ScriptManager.h
+    src/scripting/TimerSystem.cpp
+    src/scripting/TimerSystem.h
     src/scripting/BindCamera.cpp
     src/scripting/BindPlayer.cpp
     src/scripting/BindActors.cpp
+    src/scripting/BindEntity.cpp
     src/scripting/BindImGui.cpp
 )
 

@@ -4,6 +4,7 @@
 void BindCameraModule(sol::table& root);
 void BindPlayerModule(sol::table& root);
 void BindActorsModule(sol::table& root);
+void BindEntityModule(sol::table& root);
 void BindImGuiModule(sol::state& lua);  // ImGui for script UIs
 
 void LuaBinder::BindAll(sol::state& lua) {
@@ -17,4 +18,5 @@ void LuaBinder::BindAll(sol::state& lua) {
     BindCameraModule(game_ns);   // Lua: Game.Camera.GetCurrent()
     BindPlayerModule(game_ns);   // Lua: Game.Player.SetInvincible(true)
     BindActorsModule(game_ns);   // Lua: Game.Actors.Hash("prop"), Vector3 type
+    BindEntityModule(game_ns);   // Lua: Game.Entity.FindByType("ZActor")
 }

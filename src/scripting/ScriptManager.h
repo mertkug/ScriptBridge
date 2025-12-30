@@ -8,11 +8,21 @@
 #include <unordered_map>
 
 /**
+ * @brief Validation mode for Lua scripts
+ */
+enum class ValidationMode {
+    Disabled,   // No validation (legacy behavior)
+    WarnOnly,   // Log warnings but allow load
+    Strict      // Block loading on any validation error
+};
+
+/**
  * @brief Manages Lua script files for ScriptBridge
  *
  * Features:
  * - Load .lua files from scripts/ directory
  * - Hot-reload on file change
+ * - Script validation (security + correctness)
  * - Script enable/disable
  * - Error handling and reporting
  *
@@ -131,6 +141,12 @@ public:
     bool IsHotReloadEnabled() const { return m_HotReloadEnabled; }
 
     /**
+     * @brief Set/get validation mode
+     */
+    void SetValidationMode(ValidationMode mode) { m_ValidationMode = mode; }
+    ValidationMode GetValidationMode() const { return m_ValidationMode; }
+
+    /**
      * @brief Draw UI for all loaded scripts
      * Calls OnDrawUI() function in each loaded script's environment
      */
@@ -149,5 +165,6 @@ public:
     std::vector<ScriptInfo> m_Scripts;
     std::unordered_map<std::string, sol::environment> m_Environments; // Sandboxed environments per script
     bool m_HotReloadEnabled = true;
+    ValidationMode m_ValidationMode = ValidationMode::Strict;
     float m_LastCheckTime = 0.0f;
 };

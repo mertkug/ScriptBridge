@@ -29,7 +29,7 @@ bool EntitySpawner::IsSceneLoaded() {
 // ENTITY SPAWNING
 // =============================================================================
 
-bool EntitySpawner::SpawnFromResourceId(
+ZEntityRef EntitySpawner::SpawnFromResourceId(
     const ZRuntimeResourceID& resourceId,
     ZEntityRef& outEntity,
     const std::string& logPrefix
@@ -38,7 +38,7 @@ bool EntitySpawner::SpawnFromResourceId(
     const auto s_Scene = Globals::Hitman5Module->m_pEntitySceneContext->m_pScene;
     if (!s_Scene) {
         Logger::Debug("{} Scene not loaded.", logPrefix);
-        return false;
+        return ZEntityRef{};
     }
 
     TResourcePtr<ZTemplateEntityFactory> factory;
@@ -46,7 +46,7 @@ bool EntitySpawner::SpawnFromResourceId(
 
     if (!factory) {
         Logger::Debug("{} Resource is not loaded.", logPrefix);
-        return false;
+        return ZEntityRef{};
     }
 
     SExternalReferences externalRefs;
@@ -63,11 +63,11 @@ bool EntitySpawner::SpawnFromResourceId(
 
     if (!outEntity) {
         Logger::Debug("{} Failed to spawn entity.", logPrefix);
-        return false;
+        return ZEntityRef{};
     }
 
     Logger::Debug("{} Entity created successfully.", logPrefix);
-    return true;
+    return outEntity;
 }
 
 // =============================================================================

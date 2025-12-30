@@ -1,4 +1,3 @@
-// filepath: c:\Users\Mert\source\repos\ScriptBridge\src\helpers\CrippleBoxHelper.h
 #pragma once
 
 // Math types must be included first as other headers depend on them
