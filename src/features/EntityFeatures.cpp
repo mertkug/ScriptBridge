@@ -1,8 +1,6 @@
 #include "EntityFeatures.h"
-
-#ifdef _WIN32
-#include <Windows.h>
-#endif
+#include "../helpers/SafeMemory.h"
+#include "../helpers/ResourceLibLoader.h"
 
 #include <Logging.h>
 #include <Globals.h>
@@ -14,8 +12,6 @@
 #include <Glacier/ZString.h>
 #include <Glacier/ZHitman5.h>
 #include <Glacier/EntityFactory.h>
-
-#include "../helpers/ResourceLibLoader.h"
 
 #include <queue>
 #include <unordered_set>
@@ -196,38 +192,6 @@ std::optional<ZEntityRef> EntityFeatures::GetPlayer() {
     return std::nullopt;
 }
 
-#ifdef _WIN32
-static bool IsPtrReadable(const char* ptr) {
-    __try {
-        volatile char test = *ptr;
-        (void)test;
-        return true;
-    }
-    __except(EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
-}
-#endif
-
-static std::string SafeReadCString(const char* ptr, const std::string& fallback) {
-    if (!ptr || reinterpret_cast<uintptr_t>(ptr) < 0x10000) {
-        return fallback;
-    }
-
-#ifdef _WIN32
-    if (!IsPtrReadable(ptr)) {
-        return fallback;
-    }
-    return std::string(ptr);
-#else
-    try {
-        return std::string(ptr);
-    } catch (...) {
-        return fallback;
-    }
-#endif
-}
-
 std::string EntityFeatures::GetPropertyName(ZEntityProperty* property) {
     if (!property) {
         return "";
@@ -247,7 +211,7 @@ std::string EntityFeatures::GetPropertyName(ZEntityProperty* property) {
 
     // Try to get the direct name - use SEH-protected string read
     if (propertyInfo->m_pName) {
-        return SafeReadCString(propertyInfo->m_pName, fallbackName);
+        return SafeMemory::ReadCString(propertyInfo->m_pName, fallbackName);
     }
 
     // Try ResourceLib lookup for property name from CRC32 ID
@@ -274,6 +238,7 @@ ZEntityProperty* EntityFeatures::FindPropertyByName(ZEntityRef entity, const std
 
     for (uint32_t i = 0; i < entityType->m_pProperties01->size(); ++i) {
         ZEntityProperty* property = &entityType->m_pProperties01->operator[](i);
+        if (!property) continue;
         std::string propName = GetPropertyName(property);
         if (propName == name) {
             return property;
@@ -297,15 +262,16 @@ std::vector<EntityFeatures::PropertyInfo> EntityFeatures::GetPropertyList(ZEntit
 
     for (uint32_t i = 0; i < entityType->m_pProperties01->size(); ++i) {
         ZEntityProperty* property = &entityType->m_pProperties01->operator[](i);
-        const auto* propertyInfo = property->m_pType->getPropertyInfo();
+        if (!property || !property->m_pType) continue;
 
+        const auto* propertyInfo = property->m_pType->getPropertyInfo();
         if (!propertyInfo || !propertyInfo->m_pType || !propertyInfo->m_pType->typeInfo()) {
             continue;
         }
 
         PropertyInfo info;
         info.name = GetPropertyName(property);
-        info.typeName = propertyInfo->m_pType->typeInfo()->m_pTypeName;
+        info.typeName = SafeMemory::ReadCString(propertyInfo->m_pType->typeInfo()->m_pTypeName, "unknown");
         info.propertyId = property->m_nPropertyId;
 
         result.push_back(info);
@@ -328,19 +294,14 @@ void* EntityFeatures::ReadPropertyValue(ZEntityRef entity, ZEntityProperty* prop
     const uint16_t typeSize = propertyInfo->m_pType->typeInfo()->m_nTypeSize;
     const uint16_t typeAlignment = propertyInfo->m_pType->typeInfo()->m_nTypeAlignment;
 
-    // Allocate memory for the value
     void* data = (*Globals::MemoryManager)->m_pNormalAllocator->AllocateAligned(typeSize, typeAlignment);
     if (!data) {
         return nullptr;
     }
 
-    // Copy the value using getter/setter or direct copy
-    if (propertyInfo->m_nFlags & EPropertyInfoFlags::E_HAS_GETTER_SETTER) {
-        propertyInfo->get(reinterpret_cast<void*>(propertyAddress), data, propertyInfo->m_nOffset);
-    } else {
-        propertyInfo->m_pType->typeInfo()->m_pTypeFunctions->copyConstruct(
-            data, reinterpret_cast<void*>(propertyAddress)
-        );
+    if (!SafeMemory::Copy(data, reinterpret_cast<void*>(propertyAddress), typeSize)) {
+        (*Globals::MemoryManager)->m_pNormalAllocator->Free(data);
+        return nullptr;
     }
 
     return data;
@@ -357,17 +318,9 @@ bool EntityFeatures::WritePropertyValue(ZEntityRef entity, ZEntityProperty* prop
     }
 
     const auto propertyAddress = reinterpret_cast<uintptr_t>(entity.m_pEntity) + property->m_nOffset;
+    const uint16_t typeSize = propertyInfo->m_pType->typeInfo()->m_nTypeSize;
 
-    // Write using setter or direct assignment
-    if (propertyInfo->m_nFlags & EPropertyInfoFlags::E_HAS_GETTER_SETTER) {
-        propertyInfo->set(reinterpret_cast<void*>(propertyAddress), data, propertyInfo->m_nOffset, false);
-    } else {
-        propertyInfo->m_pType->typeInfo()->m_pTypeFunctions->assign(
-            reinterpret_cast<void*>(propertyAddress), data
-        );
-    }
-
-    return true;
+    return SafeMemory::Copy(reinterpret_cast<void*>(propertyAddress), data, typeSize);
 }
 
 sol::object EntityFeatures::GameValueToLua(sol::state_view lua, const std::string& typeName, void* data) {
