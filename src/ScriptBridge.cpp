@@ -16,6 +16,7 @@
 #include <Glacier/ZScene.h>
 #include <Glacier/ZModule.h>
 #include <filesystem>
+#include <cstring>
 
 // -------------------------------------------------------------------------
 // UI IMPLEMENTATION
@@ -145,7 +146,31 @@ void ScriptBridge::OnDrawUI(bool p_HasFocus) {
 void ScriptBridge::OnEngineInitialized() {
     Logger::Info("ScriptBridge initialized...");
 
-    // Create Lua state as unique_ptr (for deferred destruction support)
+    // Patch to prevent freeing of entity blueprint data
+    uint8_t s_Nop[0x45] = {};
+    std::memset(s_Nop, 0x90, sizeof(s_Nop));
+
+    if (!SDK()->PatchCode(
+        "\x48\x85\xDB\x74\x00\xE8\x00\x00\x00\x00\x48\x8B\x08\x48\x85\xC9\x75\x00\xE8\x00\x00\x00\x00\x48\x8B\x48\x10\x48\x8B\x01\xEB\x00\x48\x8B\x01\x48\x8B\xD3\xFF\x50\x48\x48\x8B\xC8\x48\x85\xC0\x74\x00\x48\x8B\x00\x48\x8B\xD3\xFF\x50\x48\x48\xC7\x86\xA0\x01\x00\x00",
+        "xxxx?x????xxxxxxx?x????xxxxxxxx?xxxxxxxxxxxxxxxx?xxxxxxxxxxxxxxxx",
+        s_Nop,
+        sizeof(s_Nop),
+        0
+    )) {
+        Logger::Error("[ScriptBridge] Could not patch ZTemplateEntityBlueprintFactory data freeing.");
+    }
+
+    if (!SDK()->PatchCode(
+        "\x48\x85\xFF\x74\x00\xE8\x00\x00\x00\x00\x48\x8B\x08\x48\x85\xC9\x75\x00\xE8\x00\x00\x00\x00\x48\x8B\x48\x10\x48\x8B\x01\xEB\x00\x48\x8B\x01\x48\x8B\xD7\xFF\x50\x48\x48\x8B\xC8\x48\x85\xC0\x74\x00\x48\x8B\x00\x48\x8B\xD7\xFF\x50\x48\x48\xC7\x83\xA0\x01\x00\x00",
+        "xxxx?x????xxxxxxx?x????xxxxxxxx?xxxxxxxxxxxxxxxx?xxxxxxxxxxxxxxxx",
+        s_Nop,
+        sizeof(s_Nop),
+        0
+    )) {
+        Logger::Error("[ScriptBridge] Could not patch ZTemplateEntityBlueprintFactory brick data freeing.");
+    }
+
+    // Create Lua state as unique_ptr
     m_Lua = std::make_unique<sol::state>();
     
     // Initialize Lua
@@ -170,12 +195,8 @@ void ScriptBridge::OnEngineInitialized() {
 }
 
 ScriptBridge::~ScriptBridge() {
-    // Command queue pattern: set flag and wait for OnFrameUpdate to process it
-    // This ensures Lua state is destroyed outside of Lua callback context
     m_PendingShutdown.store(true);
-    
-    // Spinwait for OnFrameUpdate to complete cleanup (with timeout)
-    // This gives OnFrameUpdate a chance to run and clean up properly
+
     int waitCount = 0;
     while (!m_ShutdownComplete.load() && waitCount < 100) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -193,29 +214,25 @@ void ScriptBridge::OnDrawMenu() {
 }
 
 void ScriptBridge::OnFrameUpdate(const SGameUpdateEvent &p_UpdateEvent) {
-    // Command queue pattern: check shutdown flag at TOP before any Lua runs
     if (m_PendingShutdown.load()) {
-        // Cleanup Lua state here - we're outside Lua execution context
         TimerSystem::Get().Shutdown();
         ScriptManager::Get().Shutdown();
         m_LuaGetCameraData = sol::protected_function();
         m_LuaSetCameraFov = sol::protected_function();
-        m_Lua.reset();  // Safe to destroy now
+        m_Lua.reset();
 
-        // Signal destructor that cleanup is complete
+
         m_ShutdownComplete.store(true);
-        return;  // Don't do anything else
+        return;
     }
 
-    // Update timer system
     float deltaTime = p_UpdateEvent.m_RealTimeDelta.ToSeconds();
     TimerSystem::Get().Update(deltaTime);
 
-    // Normal operation: Check for script file changes (hot-reload)
     static float checkTimer = 0.0f;
     checkTimer += deltaTime;
 
-    if (checkTimer >= 1.0f) { // Check every second
+    if (checkTimer >= 1.0f) {
         checkTimer = 0.0f;
         ScriptManager::Get().CheckForChanges();
     }
